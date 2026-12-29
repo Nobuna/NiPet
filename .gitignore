@@ -1,0 +1,21 @@
+# 依赖与构建产物
+node_modules/
+dist/
+releases/
+.tmp/
+.workbuddy/
+
+# 第三方模型（体量大且涉及各自授权，不随源码分发）
+models/*
+!models/README.md
+
+# 宣传素材与调试截图
+promo/
+debug-*.png
+
+# 缓存与系统文件
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
