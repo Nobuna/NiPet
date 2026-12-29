@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self' file: pet: data:; style-src 'unsafe-inline' 'self'; script-src 'unsafe-inline' 'self';" />
+<title>待办</title>
+  <style>
+    /* ======================================================================
+       v2.9.4 unified theme -- baseline = the todo panel (todos.html) card.
+       The same :root block is inlined in six places (styles.css, todos,
+       settings, reminder-dialog, notice, timer-pill). Keep them in sync.
+       No external css: every window is loadFile(file://) with its own CSP,
+       and an inline block can never fail to load.
+       NOTE: the tray right-click menu is a native Electron Menu drawn by
+       Windows; it does not consume these variables.
+       ====================================================================== */
+    :root {
+      --surface:        rgba(24, 32, 44, 0.97);
+      --surface-float:  rgba(38, 48, 62, 0.99);
+      --surface-sunken: rgba(12, 18, 26, 0.92);
+      --surface-veil:   rgba(255, 255, 255, 0.06);
+      --line:           rgba(255, 255, 255, 0.10);
+      --line-soft:      rgba(255, 255, 255, 0.07);
+      --hi:             inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --fg:             #eef4fb;
+      --fg-1:           rgba(226, 236, 248, 0.72);
+      --fg-2:           rgba(226, 236, 248, 0.50);
+      --fg-3:           rgba(226, 236, 248, 0.38);
+      --accent:         #e0a54a;
+      --accent-rgb:     224, 165, 74;
+      --accent-fg:      #f0c47e;
+      --accent-fg-2:    #f4cb8b;
+      --accent-fg-3:    #ffe0af;
+      --accent-on:      #241a08;
+      --danger:         #e0766a;
+      --danger-fg:      #f0a19a;
+      --ok:             #62bd80;
+      --ok-fg:          #8fd6a6;
+      --r-card:         20px;
+      --r-pill:         999px;
+      --fg-rgb:         226, 236, 248;
+      --veil-rgb:       255, 255, 255;
+      --fg-bright:      #ffffff;
+      --surface-solid:  rgba(24, 32, 44, 0.97);
+      --fg-soft-rgb:    233, 240, 248;
+      --danger-soft:    #ffd2cc;
+      --glass-filter:   none;
+    }
+    /* v2.9.5 THEME VARIANTS BEGIN
+       Only the accent family changes; surface / text / radius stay on the
+       v2.9.4 todo-panel baseline. The shared preload sets <html data-theme>
+       before the first paint, so a non-default theme never flashes amber.
+       NOTE: the native tray Menu is drawn by Windows and is unaffected. */
+    html[data-theme="amber"] {
+      --accent:      #e0a54a;
+      --accent-rgb:  224, 165, 74;
+      --accent-fg:   #f0c47e;
+      --accent-fg-2: #f4cb8b;
+      --accent-fg-3: #ffe0af;
+      --accent-on:   #241a08;
+    }
+    html[data-theme="blue"] {
+      --accent:      #5b9cf8;
+      --accent-rgb:  91, 156, 248;
+      --accent-fg:   #8fbcff;
+      --accent-fg-2: #a9ccff;
+      --accent-fg-3: #cfe2ff;
+      --accent-on:   #0b1c33;
+    }
+    html[data-theme="teal"] {
+      --accent:      #4bc5a8;
+      --accent-rgb:  75, 197, 168;
+      --accent-fg:   #81ddc5;
+      --accent-fg-2: #9ae9d5;
+      --accent-fg-3: #c2f4e7;
+      --accent-on:   #08221c;
+    }
+    html[data-theme="violet"] {
+      --accent:      #b18cf0;
+      --accent-rgb:  177, 140, 240;
+      --accent-fg:   #c9aaff;
+      --accent-fg-2: #d8c2ff;
+      --accent-fg-3: #e9dcff;
+      --accent-on:   #1c1030;
+    }
+    /* v2.9.5 THEME VARIANTS END */
+    /* v2.9.6 SURFACE VARIANTS BEGIN
+       Three materials, orthogonal to the four accent themes above:
+         dark    = the untouched v2.9.4 baseline (the :root values)
+         acrylic = light frosted acrylic, visually simulated
+         glass   = "liquid glass": high transparency, specular rim,
+                   layered refraction gradients, softer/larger radii
+       All windows are transparent + frameless; a system-level DWM blur would
+       paint an opaque rectangle behind the rounded cards, so this is pure CSS.
+       --glass-filter applies backdrop-filter to the in-window layers.
+       NOTE: --hi must stay ALL-INSET. The cards fill a rectangular
+       transparent window; an outer box-shadow is clipped by that
+       rectangle and leaves four SQUARE dark marks outside the rounded
+       corners (worst at the bottom when offset downwards, v2.9.7).
+       Keep this block byte-identical across all six UI files. */
+    html[data-surface="acrylic"] {
+      --surface:        linear-gradient(155deg, rgba(255,255,255,0.66), rgba(255,255,255,0.04) 58%), rgba(246, 249, 255, 0.88);
+      --surface-solid:  rgba(246, 249, 255, 0.94);
+      --surface-float:  linear-gradient(155deg, rgba(255,255,255,0.72), rgba(255,255,255,0.10)), rgba(255, 255, 255, 0.94);
+      --surface-sunken: rgba(228, 235, 246, 0.92);
+      --surface-veil:   rgba(24, 40, 62, 0.07);
+      --line:           rgba(28, 46, 70, 0.16);
+      --line-soft:      rgba(28, 46, 70, 0.10);
+      --hi:             inset 0 1px 0 rgba(255,255,255,0.95), inset 0 0 0 1px rgba(255,255,255,0.40), inset 0 -16px 28px rgba(24,42,68,0.06), inset 0 16px 28px rgba(255,255,255,0.30);
+      --fg:             #1b2735;
+      --fg-1:           rgba(27, 39, 53, 0.76);
+      --fg-2:           rgba(27, 39, 53, 0.56);
+      --fg-3:           rgba(27, 39, 53, 0.42);
+      --fg-rgb:         27, 39, 53;
+      --fg-bright:      #0d1a28;
+      --veil-rgb:       24, 40, 62;
+      --fg-soft-rgb:    27, 39, 53;
+      --danger-soft:    #a12f28;
+      --danger:         #c0443b;
+      --danger-fg:      #a12f28;
+      --ok:             #1d8551;
+      --ok-fg:          #166a40;
+      --glass-filter:   blur(18px) saturate(1.5);
+      --r-card:         22px;
+    }
+    /* [data-theme] raises specificity above html[data-theme="..."], so the
+       accent TEXT colours can be re-tuned for a light surface without
+       touching the accent itself (the user's accent choice survives). */
+    html[data-surface="acrylic"][data-theme] {
+      --accent-fg:   color-mix(in srgb, var(--accent) 72%, #0d1722);
+      --accent-fg-2: color-mix(in srgb, var(--accent) 90%, #0d1722);
+      --accent-fg-3: color-mix(in srgb, var(--accent) 82%, #0d1722);
+    }
+    html[data-surface="glass"] {
+      --surface:        linear-gradient(135deg, rgba(255,255,255,0.24), rgba(255,255,255,0.02) 36%, rgba(120,175,255,0.14) 76%), radial-gradient(130% 90% at 10% 0%, rgba(255,255,255,0.16), rgba(255,255,255,0) 62%), rgba(12, 20, 34, 0.58);
+      --surface-solid:  rgba(14, 22, 36, 0.68);
+      --surface-float:  linear-gradient(135deg, rgba(255,255,255,0.20), rgba(255,255,255,0.03) 60%), rgba(22, 32, 48, 0.70);
+      --surface-sunken: rgba(10, 18, 30, 0.62);
+      --surface-veil:   rgba(255, 255, 255, 0.12);
+      --line:           rgba(255, 255, 255, 0.34);
+      --line-soft:      rgba(255, 255, 255, 0.16);
+      --hi:             inset 0 1px 0 rgba(255,255,255,0.42), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 0 0 2px rgba(var(--accent-rgb), 0.12), inset 0 -24px 40px rgba(0,0,0,0.12), inset 0 20px 40px rgba(255,255,255,0.06);
+      --fg:             #f4f9ff;
+      --fg-1:           rgba(238, 246, 255, 0.86);
+      --fg-2:           rgba(238, 246, 255, 0.70);
+      --fg-3:           rgba(238, 246, 255, 0.56);
+      --fg-rgb:         238, 246, 255;
+      --fg-bright:      #ffffff;
+      --veil-rgb:       255, 255, 255;
+      --fg-soft-rgb:    238, 246, 255;
+      --danger-soft:    #ffb3ac;
+      --danger:         #f08a80;
+      --danger-fg:      #ffb3ac;
+      --ok:             #7fd6a0;
+      --ok-fg:          #a6e8bf;
+      --glass-filter:   blur(26px) saturate(1.8);
+      --r-card:         26px;
+    }
+    html[data-surface="glass"][data-theme] {
+      --accent-fg:   color-mix(in srgb, var(--accent) 78%, white);
+      --accent-fg-2: color-mix(in srgb, var(--accent) 86%, white);
+      --accent-fg-3: color-mix(in srgb, var(--accent) 92%, white);
+    }
+    /* v2.9.6: a translucent card sits on whatever wallpaper the user has;
+       a subtle shadow keeps white text readable on light wallpapers without
+       tinting the glass itself. text-shadow inherits to all descendants. */
+    html[data-surface="glass"] body {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    /* v2.9.6 SURFACE VARIANTS END */
+
+
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      /* 跟通知窗、「自定义提醒」同一套字体，否则中文会变细变高 */
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+      color: var(--fg);
+    }
+
+    /* 卡片本体。窗口大小正好等于卡片，所以不能有外阴影 ——
+       往窗外扩的阴影全被裁掉，只剩四个直角暗印（跟胶囊那次踩的是同一个坑）。 */
+    .card {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--r-card);
+      background: var(--surface);
+      backdrop-filter: var(--glass-filter);
+      border: 1px solid var(--line);
+      box-shadow: var(--hi);
+      overflow: hidden;
+    }
+
+    /* ---------------------------------------------------------------- 头部 */
+    .head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 54px;
+      padding: 0 14px 0 20px;
+      border-bottom: 1px solid rgba(var(--veil-rgb), 0.07);
+      /* 整条头部都能拖窗（无边框窗口没有标题栏，不给拖就没法挪） */
+      -webkit-app-region: drag;
+    }
+
+    /* ★ 锁了位置之后头部不再能拖。
+       「锁定位置」对用户来说就是"别让它跑了"，要是还留着拖拽区，
+       拖一下发现没反应只会以为程序卡了。所以连拖拽区一起摘掉。 */
+    .head.locked { -webkit-app-region: no-drag; cursor: default; }
+    .head.locked .title::after {
+      content: '已锁定';
+      margin-left: 8px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0;
+      color: rgba(240, 196, 126, 0.85);
+      background: rgba(var(--accent-rgb), 0.14);
+      border: 1px solid rgba(var(--accent-rgb), 0.30);
+      vertical-align: 1px;
+    }
+
+    .head .title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .head .count {
+      flex: 0 0 auto;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: rgba(var(--accent-rgb), 0.16);
+      border: 1px solid rgba(var(--accent-rgb), 0.30);
+      color: var(--accent-fg);
+      font-size: 11.5px;
+      line-height: 18px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .head .spacer { flex: 1 1 auto; }
+
+    /* 头部按钮要让出拖拽区，否则点不动 */
+    .iconbtn {
+      -webkit-app-region: no-drag;
+      flex: 0 0 auto;
+      height: 26px;
+      min-width: 26px;
+      padding: 0 9px;
+      border: 1px solid rgba(var(--veil-rgb), 0.12);
+      border-radius: 8px;
+      background: rgba(var(--veil-rgb), 0.06);
+      color: rgba(var(--fg-soft-rgb), 0.80);
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .iconbtn:hover { background: rgba(var(--veil-rgb), 0.13); color: var(--fg-bright); }
+    .iconbtn.primary {
+      background: rgba(var(--accent-rgb), 0.20);
+      border-color: rgba(var(--accent-rgb), 0.42);
+      color: var(--accent-fg-2);
+    }
+    .iconbtn.primary:hover { background: rgba(var(--accent-rgb), 0.32); color: var(--accent-fg-3); }
+
+    /* ---- 面板自己的四个方块（置顶 / 锁定 / 回中央 / 关闭）----
+       原来三颗里面各画了一个 CSS 图形（向上箭头、小锁、准心）。
+       26px 的方块里塞那么细的线，缩到实际显示尺寸就糊成一团 ——
+       箭头看着像个脏点，锁的锁梁跟锁体分家，准心更像个圈儿。
+       图形删掉，改成**纯色方块**：颜色自己说明功能，一眼分得清。
+
+       五个色相是刻意拉开的（蓝 215° / 紫 265° / 青绿 160° / 红 0° / 琥珀 38°），
+       挨着放也不会串：
+         新增   琥珀  唯一的文字按钮 = 主操作
+         置顶   蓝
+         锁定   紫
+         回中央 青绿
+         关闭   红
+
+       开关类（置顶 / 锁定）**关着是暗的、开着是亮的** ——
+       原来靠图形高亮来表达"开没开"，现在靠亮度，一样一眼看得出。
+       关闭不是开关，常驻红色，不跟着 .on 走。 */
+    .toolgroup {
+      -webkit-app-region: no-drag;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+    .toolbtn {
+      -webkit-app-region: no-drag;
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid rgba(var(--c), 0.30);
+      border-radius: 6px;
+      background: rgba(var(--c), 0.20);
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, box-shadow 0.14s, transform 0.08s;
+    }
+    .toolbtn.top    { --c: 76, 141, 255; }
+    .toolbtn.lock   { --c: 167, 139, 250; }
+    .toolbtn.center { --c: 52, 211, 153; }
+    .toolbtn.close  { --c: 242, 85, 90; }
+
+    .toolbtn:hover { background: rgba(var(--c), 0.42); }
+    .toolbtn:active { transform: translateY(1px); }
+    .toolbtn:focus-visible { outline: 1px solid rgba(var(--veil-rgb), 0.45); outline-offset: 1px; }
+
+    /* 开关类（置顶 / 锁定）：**关着是暗的、开着是亮的** ——
+       原来靠图形高亮来表达"开没开"，现在靠亮度，一样一眼看得出。
+       颜色只是这个按钮的"色相"，亮度才表示状态。 */
+    .toolbtn.on {
+      background: rgba(var(--c), 0.95);
+      border-color: rgba(var(--c), 0.95);
+      box-shadow: 0 0 8px rgba(var(--c), 0.40);
+    }
+    .toolbtn.on:hover { background: rgba(var(--c), 1); }
+
+    /* 动作类（回中央 / 关闭）：点一下就完事，没有"开/关"，
+       所以**常驻亮色** —— 暗着会看着像被禁用了。 */
+    .toolbtn.center,
+    .toolbtn.close {
+      background: rgba(var(--c), 0.88);
+      border-color: rgba(var(--c), 0.88);
+    }
+    .toolbtn.center:hover,
+    .toolbtn.close:hover { background: rgba(var(--c), 1); }
+
+    /* ---------------------------------------------------------------- 列表 */
+    .list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 8px 12px 10px;
+    }
+
+    /* 细滚动条：默认那条黑的在深色卡上像抠了个洞 */
+    .list::-webkit-scrollbar { width: 8px; }
+    .list::-webkit-scrollbar-thumb {
+      background: rgba(var(--veil-rgb), 0.14);
+      border-radius: 99px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    .list::-webkit-scrollbar-thumb:hover { background: rgba(var(--veil-rgb), 0.24); background-clip: content-box; }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      /* 58 → 54：行高省下来的几像素留给"一屏多看到一条" */
+      height: 54px;
+      padding: 0 6px 0 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+    .row + .row { margin-top: 2px; }
+    .row:hover { background: rgba(var(--veil-rgb), 0.055); }
+
+    /* 快到点的排前面，用一条左色条提示紧迫度 */
+    .row.soon { background: rgba(var(--accent-rgb), 0.075); }
+    .row.soon:hover { background: rgba(var(--accent-rgb), 0.12); }
+
+    .badge {
+      flex: 0 0 auto;
+      min-width: 34px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 19px;
+      text-align: center;
+      white-space: nowrap;
+      background: rgba(var(--veil-rgb), 0.08);
+      border: 1px solid rgba(var(--veil-rgb), 0.08);
+      color: rgba(var(--fg-rgb), 0.62);
+    }
+    .badge.rep {
+      background: rgba(98, 189, 128, 0.15);
+      border-color: rgba(98, 189, 128, 0.30);
+      color: #8fd6a6;
+    }
+    .badge.run {
+      background: rgba(var(--accent-rgb), 0.16);
+      border-color: rgba(var(--accent-rgb), 0.32);
+      color: var(--accent-fg);
+    }
+
+    .body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .body .txt {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .body .when {
+      font-size: 11.5px;
+      color: rgba(var(--fg-rgb), 0.50);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 行尾就一个红点：26px 热区里画一颗 9px 的小圆点。
+       原来这里是「改」「删」两颗按钮，占掉 86px —— 440 宽的卡片里
+       那是小半行字，行空间太宝贵了。收起成一颗点，点开才出菜单。 */
+    .more {
+      position: relative;
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      -webkit-app-region: no-drag;
+    }
+    .more::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 9px;
+      height: 9px;
+      margin: -4.5px 0 0 -4.5px;
+      border-radius: 50%;
+      background: #e0766a;
+      /* 常显但压暗：一屏七八个红点也不吵，鼠标经过才亮起来 */
+      opacity: 0.55;
+      transition: opacity 0.14s, transform 0.14s, box-shadow 0.14s;
+    }
+    .more:hover::before,
+    .more.on::before {
+      opacity: 1;
+      transform: scale(1.12);
+      box-shadow: 0 0 0 4px rgba(224, 118, 106, 0.16);
+    }
+    .more:focus-visible { outline: 1px solid rgba(var(--veil-rgb), 0.35); }
+
+    /* 红点点开的菜单。定位在 JS 里算（要跟按钮对齐、还要夹在窗口内，
+       超出窗口的部分会被直接裁掉 —— 无边框窗没有"溢出到窗外"这回事）。 */
+    .menu {
+      position: absolute;
+      z-index: 20;
+      min-width: 88px;
+      padding: 5px;
+      border-radius: 10px;
+      background: var(--surface-float);
+      backdrop-filter: var(--glass-filter);
+      border: 1px solid rgba(var(--veil-rgb), 0.13);
+      /* 只能用内阴影：外阴影会落在窗口外被裁成四个直角暗印 */
+      box-shadow: inset 0 1px 0 rgba(var(--veil-rgb), 0.08);
+    }
+    .menu[hidden] { display: none; }
+
+    .menu button {
+      display: block;
+      width: 100%;
+      height: 30px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: rgba(var(--fg-soft-rgb), 0.88);
+      font-family: inherit;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .menu button:hover { background: rgba(var(--veil-rgb), 0.10); color: var(--fg-bright); }
+    .menu button.danger { color: #f0a19a; }
+    .menu button.danger:hover { background: rgba(224, 118, 106, 0.24); color: var(--danger-soft); }
+
+    /* ---------------------------------------------------------------- 空状态 */
+    .empty {
+      flex: 1 1 auto;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding-bottom: 24px;
+    }
+    .empty.on { display: flex; }
+    .empty .ghost {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px dashed rgba(var(--veil-rgb), 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: rgba(var(--fg-rgb), 0.34);
+    }
+    .empty .tip { font-size: 13px; color: rgba(var(--fg-rgb), 0.45); }
+
+    /* ---------------------------------------------------------------- 底部 */
+    /* v2.7.4 起底栏只剩「清空全部」一颗按钮 —— 左边那句操作说明去掉了
+       （用户："下面说明也去掉"）。没有文字撑着，46px 显得空，
+       收到 42px；右边仍留 24，右下角那块透明把手不能压住按钮。 */
+    .foot {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 42px;
+      padding: 0 24px 0 20px;
+      border-top: 1px solid rgba(var(--veil-rgb), 0.07);
+      font-size: 11.5px;
+      color: rgba(var(--fg-rgb), 0.38);
+    }
+    .foot .spacer { flex: 1 1 auto; }
+    .foot .clear {
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid rgba(var(--veil-rgb), 0.10);
+      background: transparent;
+      color: rgba(var(--fg-rgb), 0.55);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .foot .clear:hover {
+      background: rgba(224, 118, 106, 0.22);
+      border-color: rgba(224, 118, 106, 0.45);
+      color: var(--danger-soft);
+    }
+    .foot .clear[hidden] { display: none; }
+
+    /* 空列表时整条底栏没内容可放，留着就是个空壳（一条线加一片空白），直接收掉 */
+    .foot[hidden] { display: none; }
+
+    /* 右下角的尺寸把手（v2.7.3，v2.7.4 起**完全看不见**）。
+       这里只是一块透明的可拖区域 —— 按住右下角往右下拖就变大。
+       早先画过几道斜线当提示，用户说"影响观感"，去掉了：
+       卡片本身已经很安静，角落里多两笔反而脏。提示靠 `cursor: nwse-resize`
+       就够了 —— 光标一变，能不能拖自己会说。
+
+       ★ 别给它加 `border-radius` 去贴合卡片圆角：卡片是 20px 圆角，
+         这块只有 20×20，半径一贴就把整块啃掉了（连可拖区域一起没了）。 */
+    .grip {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 22px;
+      height: 22px;
+      z-index: 6;
+      cursor: nwse-resize;
+      /* 透明的不代表可以省 —— 没有这块，右下角就只剩系统那圈看不见的边框能拖了 */
+      background: transparent;
+    }
+
+    /* 拖尺寸的过程中：整窗换成缩放光标、禁掉文字选中。
+       不换光标的话，鼠标滑到列表上光标就变回箭头了，看着像"拖丢了"。 */
+    body.resizing,
+    body.resizing * {
+      cursor: nwse-resize !important;
+      user-select: none !important;
+    }
+    body.resizing .grip { opacity: 1; }
+
+    /* 一次只有一行的一闪提示（删掉一条之后给个回执） */
+    .toast {
+      position: absolute;
+      left: 50%;
+      bottom: 58px;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface-sunken);
+      backdrop-filter: var(--glass-filter);
+      border: 1px solid rgba(var(--veil-rgb), 0.10);
+      font-size: 12px;
+      color: rgba(var(--fg-soft-rgb), 0.85);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s;
+      white-space: nowrap;
+    }
+    .toast.on { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="head" id="head">
+      <span class="title">待办</span>
+      <span class="count" id="count">0</span>
+      <span class="spacer"></span>
+      <!-- 新增是唯一的文字按钮 = 主操作，放在方块组左边；
+           底下四颗是纯色方块（颜色说明功能，不画图形），归拢成一组。 -->
+      <button class="iconbtn primary" id="add">新增</button>
+      <div class="toolgroup">
+        <button class="toolbtn top" id="btnTop" title="始终置顶（关掉就能压到别的窗底下）"></button>
+        <button class="toolbtn lock" id="btnLock" title="锁定位置（锁上之后头部就不能拖了）"></button>
+        <button class="toolbtn center" id="btnCenter" title="回到屏幕中央"></button>
+        <button class="toolbtn close" id="close" title="关闭面板"></button>
+      </div>
+    </div>
+
+    <div class="list" id="list"></div>
+
+    <div class="empty" id="empty">
+      <div class="ghost">✦</div>
+      <div class="tip">还没有待办</div>
+      <button class="iconbtn primary" id="add2">设一条提醒</button>
+    </div>
+
+    <div class="foot">
+      <span class="spacer"></span>
+      <button class="clear" id="clear" hidden>清空全部</button>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <!-- 右下角的尺寸把手。拖它改窗口大小，尺寸会记住（v2.7.3）。
+         不能只靠系统边框：无边框 + 透明窗口那圈边框只有 4~5px，还看不见。 -->
+    <div class="grip" id="grip" title="拖动调整大小"></div>
+
+    <!-- 红点点开的小菜单，全窗只有一个，复用 -->
+    <div class="menu" id="menu" hidden>
+      <button data-act="edit">改时间</button>
+      <button data-act="del" class="danger">删掉</button>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    const api = window.petAPI;
+    const listEl = document.getElementById('list');
+    const emptyEl = document.getElementById('empty');
+    const countEl = document.getElementById('count');
+    const clearEl = document.getElementById('clear');
+    const toastEl = document.getElementById('toast');
+    const menuEl = document.getElementById('menu');
+    const headEl = document.getElementById('head');
+    const btnTopEl = document.getElementById('btnTop');
+    const btnLockEl = document.getElementById('btnLock');
+    const btnCenterEl = document.getElementById('btnCenter');
+    const gripEl = document.getElementById('grip');
+
+    let items = [];
+    let toastTimer = null;
+    let menuFor = null;   // 菜单此刻对应哪条提醒（null = 没开）
+    let flags = { alwaysOnTop: true, locked: false };
+
+    /**
+     * 把两个开关的状态画到头部按钮上。
+     *
+     * ★ 「锁定」不只是画个按钮 —— 还要把头部的拖拽区摘掉
+     *   （`.head.locked` → `-webkit-app-region: no-drag`）。
+     *   锁了位置却还能拖，用户拖了一下发现没反应，只会觉得程序卡了。
+     */
+    function applyFlags() {
+      btnTopEl.classList.toggle('on', !!flags.alwaysOnTop);
+      btnLockEl.classList.toggle('on', !!flags.locked);
+      btnTopEl.title = flags.alwaysOnTop
+        ? '始终置顶（点一下关掉，就能压到别的窗底下）'
+        : '已取消置顶（点一下置顶）';
+      btnLockEl.title = flags.locked
+        ? '位置已锁定（点一下解锁）'
+        : '锁定位置（锁上之后头部就不能拖了）';
+      headEl.classList.toggle('locked', !!flags.locked);
+    }
+
+    api.onTodoFlags((payload) => {
+      if (!payload) return;
+      flags = {
+        alwaysOnTop: payload.alwaysOnTop !== false,
+        locked: payload.locked === true,
+      };
+      applyFlags();
+    });
+
+    /** 一句话回执，1.4 秒后自己淡出 */
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('on');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1400);
+    }
+
+    /**
+     * 把菜单摆到红点旁边。
+     *
+     * 必须用 JS 算，不能纯 CSS：位置要跟红点**右对齐**，
+     * 还要**夹在窗口内** —— 无边框窗口没有"溢出到窗外"这回事，
+     * 超出去的部分直接就没了（跟外阴影被裁是同一个道理）。
+     */
+    function pinMenu(btn, id) {
+      const r = btn.getBoundingClientRect();
+      const mw = menuEl.offsetWidth;
+      const mh = menuEl.offsetHeight;
+      const pad = 8;
+      let left = r.right - mw;
+      left = Math.max(pad, Math.min(left, window.innerWidth - mw - pad));
+      let top = r.bottom + 6;
+      if (top + mh > window.innerHeight - pad) {
+        // 下方放不下就翻到上方 —— 最后一行点开时全靠这一下
+        top = Math.max(pad, r.top - mh - 6);
+      }
+      menuEl.style.left = `${Math.round(left)}px`;
+      menuEl.style.top = `${Math.round(top)}px`;
+      menuEl.dataset.for = id;
+    }
+
+    function openMenu(btn, id) {
+      closeMenu();
+      menuFor = id;
+      menuEl.hidden = false;
+      pinMenu(btn, id);
+      btn.classList.add('on');
+    }
+
+    function closeMenu() {
+      if (!menuFor) return;
+      menuFor = null;
+      menuEl.hidden = true;
+      delete menuEl.dataset.for;
+      for (const b of listEl.querySelectorAll('.more.on')) b.classList.remove('on');
+    }
+
+    menuEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      e.stopPropagation();
+      const id = menuFor;
+      const act = btn.dataset.act;
+      closeMenu();       // 先收菜单再动手，免得删掉之后菜单还挂在那儿
+      if (!id) return;
+      if (act === 'edit') {
+        api.todoEdit(id);
+      } else {
+        api.todoDelete(id);
+        toast('删掉了');
+      }
+    });
+
+    // 点别处只是收菜单，**不要**顺手触发那一行的"改" ——
+    // 用户想的是"收起菜单"，不是"我要编辑它"。所以走捕获阶段拦掉。
+    document.addEventListener('click', (e) => {
+      if (!menuFor) return;
+      if (menuEl.contains(e.target)) return;
+      if (e.target.closest && e.target.closest('.more')) return;
+      closeMenu();
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+
+    // 列表一滚，菜单就指错行了
+    listEl.addEventListener('scroll', closeMenu, { passive: true });
+
+    /**
+     * 只剩十分钟以内的行加个底色。
+     * ★ 用的是主进程传来的 `soon`，不是在这里自己算 ——
+     *   相对时间的措辞（"还有 12 分钟"/"23:06 到点"）是主进程的 reminderWhenLabel 出的，
+     *   两边各算一套迟早对不上，判"快到了"也照同一个口径来。
+     */
+    function render() {
+      countEl.textContent = String(items.length);
+      emptyEl.classList.toggle('on', items.length === 0);
+      listEl.hidden = items.length === 0;
+      clearEl.hidden = items.length === 0;
+      document.querySelector('.foot').hidden = items.length === 0;
+
+      // ★ 只是相对时间在走（每 5 秒推一次），**行不用重建** ——
+      //   重建会把滚动位置打回顶部、把开着的菜单也扯歪，
+      //   而这两样都是用户正在用的东西。所以只改变化的那几个字。
+      const sameRows = listEl.children.length === items.length
+        && [...listEl.children].every((r, i) => r.dataset.id === items[i].id);
+      if (sameRows && items.length) {
+        for (let i = 0; i < items.length; i++) {
+          const row = listEl.children[i];
+          const it = items[i];
+          row.querySelector('.txt').textContent = it.text;
+          row.querySelector('.when').textContent = it.when;
+          const badge = row.querySelector('.badge');
+          badge.textContent = it.badge;
+          badge.className = 'badge ' + (it.badgeClass || '');
+          row.classList.toggle('soon', !!it.soon);
+        }
+        return;
+      }
+
+      // 队列的**内容**变了（增删改、排序变化），才重建行
+      const keepMenu = menuFor;
+      const keepScroll = listEl.scrollTop;
+      listEl.innerHTML = '';
+
+      for (const it of items) {
+        const row = document.createElement('div');
+        row.className = 'row' + (it.soon ? ' soon' : '');
+        row.dataset.id = it.id;
+
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + (it.badgeClass || '');
+        badge.textContent = it.badge;
+        row.appendChild(badge);
+
+        const body = document.createElement('div');
+        body.className = 'body';
+        const txt = document.createElement('div');
+        txt.className = 'txt';
+        txt.textContent = it.text;
+        const when = document.createElement('div');
+        when.className = 'when';
+        when.textContent = it.when;
+        body.appendChild(txt);
+        body.appendChild(when);
+        row.appendChild(body);
+
+        // 行尾一颗红点：点开才出「改时间 / 删掉」。
+        // 原来这里塞了两颗带字的按钮，占掉 86px —— 440 宽的卡片里那是小半行字。
+        const more = document.createElement('button');
+        more.className = 'more';
+        more.type = 'button';
+        more.dataset.id = it.id;
+        more.title = '改时间 / 删掉';
+        more.addEventListener('click', (e) => {
+          // 别让点击冒到行上（行自己也是"改"，会变成点开菜单又立刻跳去编辑）
+          e.stopPropagation();
+          if (menuFor === it.id) closeMenu();
+          else openMenu(more, it.id);
+        });
+        row.appendChild(more);
+
+        // 点行的任意位置（红点除外）都是"改"
+        row.addEventListener('click', () => {
+          closeMenu();
+          api.todoEdit(it.id);
+        });
+
+        listEl.appendChild(row);
+      }
+
+      // 重建完把滚动位置放回去（内容变短时浏览器会自己夹到合法范围）
+      if (keepScroll) listEl.scrollTop = keepScroll;
+
+      // 菜单挂回去（那条要是已经被删了，就顺势收掉）
+      if (keepMenu) {
+        const b = listEl.querySelector(`.more[data-id="${keepMenu}"]`);
+        if (b) { b.classList.add('on'); pinMenu(b, keepMenu); } else closeMenu();
+      }
+    }
+
+    // ---- 主进程推数据过来（打开、增删改、每 5 秒刷新一次相对时间）
+    api.onTodoData((payload) => {
+      items = (payload && Array.isArray(payload.items)) ? payload.items : [];
+      render();
+    });
+
+    document.getElementById('add').addEventListener('click', () => api.todoAdd());
+    document.getElementById('add2').addEventListener('click', () => api.todoAdd());
+    document.getElementById('close').addEventListener('click', () => api.todoClose());
+
+    // 三颗工具按钮。状态由主进程推回来（这里先乐观地翻一下，
+    // 免得点下去半秒才有反应 —— 推回来后会再校准一次）。
+    btnTopEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      flags.alwaysOnTop = !flags.alwaysOnTop;
+      applyFlags();
+      api.todoToggleTop();
+      toast(flags.alwaysOnTop ? '面板置顶了' : '不再置顶，会被别的窗盖住');
+    });
+    btnLockEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      flags.locked = !flags.locked;
+      applyFlags();
+      api.todoToggleLock();
+      toast(flags.locked ? '位置锁住了' : '位置解锁了，可以拖头部');
+    });
+    btnCenterEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      api.todoCenter();
+      toast('回到屏幕中央了');
+    });
+
+    // ---- 右下角把手（v2.7.3）：按下 → 主进程开始轮询光标改尺寸；松手 → 存下来
+    //
+    // ★ 尺寸到底多大，算在**主进程**里（`screen.getCursorScreenPoint()` 每 16ms 采一次）。
+    //   渲染层虽然也有 screenX/screenY，但在混合 DPI（主屏 1.25 + 副屏 1.0）下会飘，
+    //   算出来的宽度和窗口真实宽度对不上，拖着拖着就跟手脱节。跟拖胶囊是同一个理由。
+    // ★ 这里只负责"什么时候开始、什么时候结束"，一帧尺寸都不算。
+    // ★ mousedown 必须 stopPropagation：卡片外面那层是拖窗口的区域（-webkit-app-region: drag），
+    //   不拦住的话按住把手会变成拖窗口，尺寸一辈子改不了。
+    let resizing = false;
+    const endResize = () => {
+      if (!resizing) return;
+      resizing = false;
+      document.body.classList.remove('resizing');
+      api.todoResizeEnd();
+    };
+    gripEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (resizing) return;
+      resizing = true;
+      document.body.classList.add('resizing');
+      api.todoResizeStart();
+    });
+    // mouseup 挂 window 而不是把手自己：鼠标拖得快的时候会跑到把手外面，
+    // 甚至跑到窗口外面（窗口外收不到事件，所以 blur 也兜一层）。
+    window.addEventListener('mouseup', endResize);
+    window.addEventListener('blur', endResize);
+    document.addEventListener('mouseleave', endResize);
+
+    // 不可逆的动作要问一句。这里不用 confirm()（会卡住渲染、样式也不搭），
+    // 改成"点一次变成确认态，再点一次才真清"。
+    clearEl.addEventListener('click', () => {
+      if (clearEl.dataset.armed !== '1') {
+        clearEl.dataset.armed = '1';
+        clearEl.textContent = '真的要清空？';
+        setTimeout(() => {
+          if (clearEl.dataset.armed === '1') {
+            clearEl.dataset.armed = '0';
+            clearEl.textContent = '清空全部';
+          }
+        }, 2600);
+        return;
+      }
+      clearEl.dataset.armed = '0';
+      clearEl.textContent = '清空全部';
+      api.todoClear();
+      toast('都清空了');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      // 两段式：先收菜单，再按一次才关窗（跟系统菜单的手感一致）
+      if (menuFor) { closeMenu(); return; }
+      api.todoClose();
+    });
+
+    // 让主进程知道渲染层就绪了，可以推第一份数据
+    api.todoRequest();
+    // 也要问一次两个开关的当前状态（面板可能是从托盘直接打开的，
+    // 那时 ready-to-show 里已经推过一次，但这里再问一次更保险 —— 状态是幂等的）
+    api.todoFlagsRequest();
+
+    // 调试钩子：自检靠它读面板真实状态（不是读主进程以为的状态）
+    window.__todoState = () => {
+      const mr = menuEl.hidden ? null : menuEl.getBoundingClientRect();
+      return {
+        count: items.length,
+        rows: [...listEl.querySelectorAll('.row')].map((r) => ({
+          id: r.dataset.id,
+          badge: r.querySelector('.badge').textContent,
+          text: r.querySelector('.txt').textContent,
+          when: r.querySelector('.when').textContent,
+          soon: r.classList.contains('soon'),
+          top: Math.round(r.getBoundingClientRect().top),
+          // 每行只该有一颗红点，多余的会说谎
+          moreCount: r.querySelectorAll('.more').length,
+        })),
+        empty: emptyEl.classList.contains('on'),
+        countText: countEl.textContent,
+        clearShown: !clearEl.hidden,
+        clearLabel: clearEl.textContent,
+        menu: {
+          open: !menuEl.hidden,
+          forId: menuEl.dataset.for || '',
+          // 菜单锚在哪个红点上（菜单翻上去时要比的是这个红点的顶边，不是行的顶边 ——
+          // 红点在行内往下 14px 处）
+          anchorTop: (() => {
+            const id = menuEl.dataset.for;
+            const b = id && listEl.querySelector(`.more[data-id="${id}"]`);
+            return b ? Math.round(b.getBoundingClientRect().top) : -1;
+          })(),
+          items: [...menuEl.querySelectorAll('button[data-act]')].map((b) => b.textContent),
+          // 菜单必须整个待在窗口里 —— 超出去的部分会被窗口直接裁掉
+          inWindow: !!mr && mr.left >= 0 && mr.top >= 0
+            && mr.right <= window.innerWidth && mr.bottom <= window.innerHeight,
+          rect: mr ? { left: Math.round(mr.left), top: Math.round(mr.top),
+            right: Math.round(mr.right), bottom: Math.round(mr.bottom) } : null,
+        },
+        cardH: Math.round(document.getElementById('card').getBoundingClientRect().height),
+        listScrollH: listEl.scrollHeight,
+        listClientH: listEl.clientHeight,
+        // 面板自己的两个开关（给 --todocheck 验）
+        flags: {
+          alwaysOnTop: !!flags.alwaysOnTop,
+          locked: !!flags.locked,
+          topOn: btnTopEl.classList.contains('on'),
+          lockOn: btnLockEl.classList.contains('on'),
+          // 锁了之后头部**不能**再是拖拽区 —— 锁了还能拖，用户会以为程序卡了
+          headLocked: headEl.classList.contains('locked'),
+          headDrag: getComputedStyle(headEl).webkitAppRegion || '',
+        },
+        toolBtns: document.querySelectorAll('.toolbtn').length,
+        // ★ 头部按钮的**结构**（给 --todocheck 验 v2.3.2 的改版）
+        //   · 顺序：新增 → 四颗方块（置顶/锁定/回中央/关闭）
+        //   · 四颗方块都没有内部图形（textContent 空 + ::before/::after 也没画东西）
+        headBtns: (() => {
+          const btns = [...document.querySelectorAll('.head button')];
+          return btns.map((b) => ({
+            id: b.id || '',
+            cls: b.className,
+            text: (b.textContent || '').trim(),
+            // 伪元素里画了东西的话，getComputedStyle 会给出 content 值
+            before: getComputedStyle(b, '::before').content || '',
+            after: getComputedStyle(b, '::after').content || '',
+            w: Math.round(b.getBoundingClientRect().width),
+            h: Math.round(b.getBoundingClientRect().height),
+          }));
+        })(),
+        // 方块组的实际位置（验证「新增在图标左侧」「四颗挨在一起」）
+        headLayout: (() => {
+          const add = document.getElementById('add');
+          const grp = document.querySelector('.toolgroup');
+          const sq = [...document.querySelectorAll('.toolbtn')];
+          if (!add || !grp) return null;
+          const ab = add.getBoundingClientRect();
+          const gb = grp.getBoundingClientRect();
+          return {
+            addRight: Math.round(ab.right),
+            groupLeft: Math.round(gb.left),
+            groupW: Math.round(gb.width),
+            sqGap: sq.length > 1
+              ? Math.round(sq[1].getBoundingClientRect().left - sq[0].getBoundingClientRect().right)
+              : -1,
+            sqColors: sq.map((b) => getComputedStyle(b).backgroundColor),
+          };
+        })(),
+      };
+    };
+  </script>
+</body>
+</html>

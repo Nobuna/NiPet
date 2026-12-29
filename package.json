@@ -1,0 +1,134 @@
+{
+  "name": "desktop-pet",
+  "version": "2.12.1",
+  "description": "极简桌宠 - 支持 Live2D / Spine / 图片三种模型",
+  "main": "src/main/main.js",
+  "author": "KEVIN",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "devtools": "electron . --devtools",
+    "selftest": "electron . --selftest",
+    "dragcheck": "electron . --dragcheck",
+    "mousedragcheck": "electron . --mousedragcheck",
+    "remindcheck": "electron . --remindcheck",
+    "hourlydiag": "electron . --hourlydiag",
+    "menudump": "electron . --menudump",
+    "noticeshot": "electron . --noticeshot",
+    "pillshot": "electron . --pillshot",
+    "shotdlg": "electron . --shotdlg",
+    "dlgscreen": "electron . --dlgscreen",
+    "pausetest": "electron . --pausetest",
+    "scaletest": "electron . --scaletest",
+    "lockcheck": "electron . --lockcheck",
+    "logincheck": "electron . --logincheck",
+    "randomcheck": "electron . --randomcheck",
+    "calmcheck": "electron . --calmcheck",
+    "displays": "electron . --displays",
+    "audit": "node tools/audit-models.js",
+    "todocheck": "electron . --todocheck",
+    "sfxcheck": "electron . --sfxcheck",
+    "modelcheck": "electron . --modelcheck",
+    "hotkeycheck": "electron . --hotkeycheck",
+    "settingcheck": "electron . --settingcheck",
+    "pomodorocheck": "electron . --pomodorocheck",
+    "clockcheck": "electron . --clockcheck",
+    "shotsettings": "electron . --shotsettings",
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@esotericsoftware/spine-canvas": "4.3.13",
+    "pixi-live2d-display": "0.4.0",
+    "pixi.js": "6.5.10",
+    "spine-canvas-41": "npm:@esotericsoftware/spine-canvas@^4.1.56"
+  },
+  "devDependencies": {
+    "electron": "45.2.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.kevin.deskpet",
+    "productName": "桌宠",
+    "copyright": "Copyright © 2026 KEVIN",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "asar": true,
+    "compression": "maximum",
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
+    "files": [
+      "package.json",
+      "src/**/*",
+      "assets/**/*",
+      "!models/**",
+      "!vendor/**",
+      "!releases/**",
+      "!dist/**",
+      "!docs/**",
+      "!tools/**",
+      "!.tmp/**",
+      "!.workbuddy/**",
+      "!debug-*.png",
+      "!before-after.png",
+      "!preview.png",
+      "!启动桌宠.bat",
+      "!**/*.md",
+      "!node_modules/**/{test,__tests__,tests,powered-test,example,examples,docs}/**",
+      "!node_modules/**/*.map",
+      "!node_modules/**/*.ts",
+      "!node_modules/electron/**",
+      "!node_modules/electron-builder/**",
+      "!node_modules/app-builder-bin/**",
+      "!node_modules/app-builder-lib/**",
+      "!node_modules/dmg-builder/**",
+      "!node_modules/builder-util*/**"
+    ],
+    "asarUnpack": [
+      "src/main/*.ps1"
+    ],
+    "extraFiles": [
+      {
+        "from": "vendor",
+        "to": "vendor"
+      },
+      {
+        "from": "models/README.md",
+        "to": "models/README.md"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "deskPet-setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "桌宠",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerLanguages": [
+        "zh_CN"
+      ],
+      "multiLanguageInstaller": false,
+      "differentialPackage": false
+    }
+  }
+}

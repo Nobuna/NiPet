@@ -1,0 +1,257 @@
+    /* ======================================================================
+       v2.9.4 unified theme -- baseline = the todo panel (todos.html) card.
+       The same :root block is inlined in six places (styles.css, todos,
+       settings, reminder-dialog, notice, timer-pill). Keep them in sync.
+       No external css: every window is loadFile(file://) with its own CSP,
+       and an inline block can never fail to load.
+       NOTE: the tray right-click menu is a native Electron Menu drawn by
+       Windows; it does not consume these variables.
+       ====================================================================== */
+    :root {
+      --surface:        rgba(24, 32, 44, 0.97);
+      --surface-float:  rgba(38, 48, 62, 0.99);
+      --surface-sunken: rgba(12, 18, 26, 0.92);
+      --surface-veil:   rgba(255, 255, 255, 0.06);
+      --line:           rgba(255, 255, 255, 0.10);
+      --line-soft:      rgba(255, 255, 255, 0.07);
+      --hi:             inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --fg:             #eef4fb;
+      --fg-1:           rgba(226, 236, 248, 0.72);
+      --fg-2:           rgba(226, 236, 248, 0.50);
+      --fg-3:           rgba(226, 236, 248, 0.38);
+      --accent:         #e0a54a;
+      --accent-rgb:     224, 165, 74;
+      --accent-fg:      #f0c47e;
+      --accent-fg-2:    #f4cb8b;
+      --accent-fg-3:    #ffe0af;
+      --accent-on:      #241a08;
+      --danger:         #e0766a;
+      --danger-fg:      #f0a19a;
+      --ok:             #62bd80;
+      --ok-fg:          #8fd6a6;
+      --r-card:         20px;
+      --r-pill:         999px;
+      --fg-rgb:         226, 236, 248;
+      --veil-rgb:       255, 255, 255;
+      --fg-bright:      #ffffff;
+      --surface-solid:  rgba(24, 32, 44, 0.97);
+      --fg-soft-rgb:    233, 240, 248;
+      --danger-soft:    #ffd2cc;
+      --glass-filter:   none;
+    }
+    /* v2.9.5 THEME VARIANTS BEGIN
+       Only the accent family changes; surface / text / radius stay on the
+       v2.9.4 todo-panel baseline. The shared preload sets <html data-theme>
+       before the first paint, so a non-default theme never flashes amber.
+       NOTE: the native tray Menu is drawn by Windows and is unaffected. */
+    html[data-theme="amber"] {
+      --accent:      #e0a54a;
+      --accent-rgb:  224, 165, 74;
+      --accent-fg:   #f0c47e;
+      --accent-fg-2: #f4cb8b;
+      --accent-fg-3: #ffe0af;
+      --accent-on:   #241a08;
+    }
+    html[data-theme="blue"] {
+      --accent:      #5b9cf8;
+      --accent-rgb:  91, 156, 248;
+      --accent-fg:   #8fbcff;
+      --accent-fg-2: #a9ccff;
+      --accent-fg-3: #cfe2ff;
+      --accent-on:   #0b1c33;
+    }
+    html[data-theme="teal"] {
+      --accent:      #4bc5a8;
+      --accent-rgb:  75, 197, 168;
+      --accent-fg:   #81ddc5;
+      --accent-fg-2: #9ae9d5;
+      --accent-fg-3: #c2f4e7;
+      --accent-on:   #08221c;
+    }
+    html[data-theme="violet"] {
+      --accent:      #b18cf0;
+      --accent-rgb:  177, 140, 240;
+      --accent-fg:   #c9aaff;
+      --accent-fg-2: #d8c2ff;
+      --accent-fg-3: #e9dcff;
+      --accent-on:   #1c1030;
+    }
+    /* v2.9.5 THEME VARIANTS END */
+    /* v2.9.6 SURFACE VARIANTS BEGIN
+       Three materials, orthogonal to the four accent themes above:
+         dark    = the untouched v2.9.4 baseline (the :root values)
+         acrylic = light frosted acrylic, visually simulated
+         glass   = "liquid glass": high transparency, specular rim,
+                   layered refraction gradients, softer/larger radii
+       All windows are transparent + frameless; a system-level DWM blur would
+       paint an opaque rectangle behind the rounded cards, so this is pure CSS.
+       --glass-filter applies backdrop-filter to the in-window layers.
+       NOTE: --hi must stay ALL-INSET. The cards fill a rectangular
+       transparent window; an outer box-shadow is clipped by that
+       rectangle and leaves four SQUARE dark marks outside the rounded
+       corners (worst at the bottom when offset downwards, v2.9.7).
+       Keep this block byte-identical across all six UI files. */
+    html[data-surface="acrylic"] {
+      --surface:        linear-gradient(155deg, rgba(255,255,255,0.66), rgba(255,255,255,0.04) 58%), rgba(246, 249, 255, 0.88);
+      --surface-solid:  rgba(246, 249, 255, 0.94);
+      --surface-float:  linear-gradient(155deg, rgba(255,255,255,0.72), rgba(255,255,255,0.10)), rgba(255, 255, 255, 0.94);
+      --surface-sunken: rgba(228, 235, 246, 0.92);
+      --surface-veil:   rgba(24, 40, 62, 0.07);
+      --line:           rgba(28, 46, 70, 0.16);
+      --line-soft:      rgba(28, 46, 70, 0.10);
+      --hi:             inset 0 1px 0 rgba(255,255,255,0.95), inset 0 0 0 1px rgba(255,255,255,0.40), inset 0 -16px 28px rgba(24,42,68,0.06), inset 0 16px 28px rgba(255,255,255,0.30);
+      --fg:             #1b2735;
+      --fg-1:           rgba(27, 39, 53, 0.76);
+      --fg-2:           rgba(27, 39, 53, 0.56);
+      --fg-3:           rgba(27, 39, 53, 0.42);
+      --fg-rgb:         27, 39, 53;
+      --fg-bright:      #0d1a28;
+      --veil-rgb:       24, 40, 62;
+      --fg-soft-rgb:    27, 39, 53;
+      --danger-soft:    #a12f28;
+      --danger:         #c0443b;
+      --danger-fg:      #a12f28;
+      --ok:             #1d8551;
+      --ok-fg:          #166a40;
+      --glass-filter:   blur(18px) saturate(1.5);
+      --r-card:         22px;
+    }
+    /* [data-theme] raises specificity above html[data-theme="..."], so the
+       accent TEXT colours can be re-tuned for a light surface without
+       touching the accent itself (the user's accent choice survives). */
+    html[data-surface="acrylic"][data-theme] {
+      --accent-fg:   color-mix(in srgb, var(--accent) 72%, #0d1722);
+      --accent-fg-2: color-mix(in srgb, var(--accent) 90%, #0d1722);
+      --accent-fg-3: color-mix(in srgb, var(--accent) 82%, #0d1722);
+    }
+    html[data-surface="glass"] {
+      --surface:        linear-gradient(135deg, rgba(255,255,255,0.24), rgba(255,255,255,0.02) 36%, rgba(120,175,255,0.14) 76%), radial-gradient(130% 90% at 10% 0%, rgba(255,255,255,0.16), rgba(255,255,255,0) 62%), rgba(12, 20, 34, 0.58);
+      --surface-solid:  rgba(14, 22, 36, 0.68);
+      --surface-float:  linear-gradient(135deg, rgba(255,255,255,0.20), rgba(255,255,255,0.03) 60%), rgba(22, 32, 48, 0.70);
+      --surface-sunken: rgba(10, 18, 30, 0.62);
+      --surface-veil:   rgba(255, 255, 255, 0.12);
+      --line:           rgba(255, 255, 255, 0.34);
+      --line-soft:      rgba(255, 255, 255, 0.16);
+      --hi:             inset 0 1px 0 rgba(255,255,255,0.42), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 0 0 2px rgba(var(--accent-rgb), 0.12), inset 0 -24px 40px rgba(0,0,0,0.12), inset 0 20px 40px rgba(255,255,255,0.06);
+      --fg:             #f4f9ff;
+      --fg-1:           rgba(238, 246, 255, 0.86);
+      --fg-2:           rgba(238, 246, 255, 0.70);
+      --fg-3:           rgba(238, 246, 255, 0.56);
+      --fg-rgb:         238, 246, 255;
+      --fg-bright:      #ffffff;
+      --veil-rgb:       255, 255, 255;
+      --fg-soft-rgb:    238, 246, 255;
+      --danger-soft:    #ffb3ac;
+      --danger:         #f08a80;
+      --danger-fg:      #ffb3ac;
+      --ok:             #7fd6a0;
+      --ok-fg:          #a6e8bf;
+      --glass-filter:   blur(26px) saturate(1.8);
+      --r-card:         26px;
+    }
+    html[data-surface="glass"][data-theme] {
+      --accent-fg:   color-mix(in srgb, var(--accent) 78%, white);
+      --accent-fg-2: color-mix(in srgb, var(--accent) 86%, white);
+      --accent-fg-3: color-mix(in srgb, var(--accent) 92%, white);
+    }
+    /* v2.9.6: a translucent card sits on whatever wallpaper the user has;
+       a subtle shadow keeps white text readable on light wallpapers without
+       tinting the glass itself. text-shadow inherits to all descendants. */
+    html[data-surface="glass"] body {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    /* v2.9.6 SURFACE VARIANTS END */
+
+
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- 对话气泡 */
+.bubble,
+.toast {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%) translateY(6px) scale(0.86);
+  max-width: 78%;
+  padding: 9px 14px;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  backdrop-filter: var(--glass-filter);
+  color: var(--fg);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-shadow: var(--hi);
+  border: 1px solid var(--line);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.2, 1.4, 0.5, 1);
+  z-index: 20;
+}
+
+.bubble.show,
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+.bubble::after,
+.toast::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--surface-solid);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+  border-radius: 0 0 3px 0;
+}
+
+/* ---------------------------------------------------------------- 状态回执 */
+/* v2.11.1：状态回执（功能开关、锁定位置、勿扰、模型加载…）跟对话气泡共用
+   上面那一套样式 —— 同一个位置、同一张圆角卡片、同一个朝下的尖角。
+   不再另起一套「桌宠脚下的细提示条」皮，免得同一个窗口里出现两种语言。
+
+   两者仍是两个元素、两条通道：气泡受「对话气泡」开关和勿扰约束，
+   状态回执不受；同一时刻只显示最新的一条，互斥在 app.js 的 popMessage()。
+   提醒 / 报时的确认回执早就不在这里了，它们走独立的通知窗。 */

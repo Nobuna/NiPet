@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>设置</title>
+<style>
+    /* ======================================================================
+       v2.9.4 unified theme -- baseline = the todo panel (todos.html) card.
+       The same :root block is inlined in six places (styles.css, todos,
+       settings, reminder-dialog, notice, timer-pill). Keep them in sync.
+       No external css: every window is loadFile(file://) with its own CSP,
+       and an inline block can never fail to load.
+       NOTE: the tray right-click menu is a native Electron Menu drawn by
+       Windows; it does not consume these variables.
+       ====================================================================== */
+    :root {
+      --surface:        rgba(24, 32, 44, 0.97);
+      --surface-float:  rgba(38, 48, 62, 0.99);
+      --surface-sunken: rgba(12, 18, 26, 0.92);
+      --surface-veil:   rgba(255, 255, 255, 0.06);
+      --line:           rgba(255, 255, 255, 0.10);
+      --line-soft:      rgba(255, 255, 255, 0.07);
+      --hi:             inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --fg:             #eef4fb;
+      --fg-1:           rgba(226, 236, 248, 0.72);
+      --fg-2:           rgba(226, 236, 248, 0.50);
+      --fg-3:           rgba(226, 236, 248, 0.38);
+      --accent:         #e0a54a;
+      --accent-rgb:     224, 165, 74;
+      --accent-fg:      #f0c47e;
+      --accent-fg-2:    #f4cb8b;
+      --accent-fg-3:    #ffe0af;
+      --accent-on:      #241a08;
+      --danger:         #e0766a;
+      --danger-fg:      #f0a19a;
+      --ok:             #62bd80;
+      --ok-fg:          #8fd6a6;
+      --r-card:         20px;
+      --r-pill:         999px;
+      --fg-rgb:         226, 236, 248;
+      --veil-rgb:       255, 255, 255;
+      --fg-bright:      #ffffff;
+      --surface-solid:  rgba(24, 32, 44, 0.97);
+      --fg-soft-rgb:    233, 240, 248;
+      --danger-soft:    #ffd2cc;
+      --glass-filter:   none;
+    }
+    /* v2.9.5 THEME VARIANTS BEGIN
+       Only the accent family changes; surface / text / radius stay on the
+       v2.9.4 todo-panel baseline. The shared preload sets <html data-theme>
+       before the first paint, so a non-default theme never flashes amber.
+       NOTE: the native tray Menu is drawn by Windows and is unaffected. */
+    html[data-theme="amber"] {
+      --accent:      #e0a54a;
+      --accent-rgb:  224, 165, 74;
+      --accent-fg:   #f0c47e;
+      --accent-fg-2: #f4cb8b;
+      --accent-fg-3: #ffe0af;
+      --accent-on:   #241a08;
+    }
+    html[data-theme="blue"] {
+      --accent:      #5b9cf8;
+      --accent-rgb:  91, 156, 248;
+      --accent-fg:   #8fbcff;
+      --accent-fg-2: #a9ccff;
+      --accent-fg-3: #cfe2ff;
+      --accent-on:   #0b1c33;
+    }
+    html[data-theme="teal"] {
+      --accent:      #4bc5a8;
+      --accent-rgb:  75, 197, 168;
+      --accent-fg:   #81ddc5;
+      --accent-fg-2: #9ae9d5;
+      --accent-fg-3: #c2f4e7;
+      --accent-on:   #08221c;
+    }
+    html[data-theme="violet"] {
+      --accent:      #b18cf0;
+      --accent-rgb:  177, 140, 240;
+      --accent-fg:   #c9aaff;
+      --accent-fg-2: #d8c2ff;
+      --accent-fg-3: #e9dcff;
+      --accent-on:   #1c1030;
+    }
+    /* v2.9.5 THEME VARIANTS END */
+    /* v2.9.6 SURFACE VARIANTS BEGIN
+       Three materials, orthogonal to the four accent themes above:
+         dark    = the untouched v2.9.4 baseline (the :root values)
+         acrylic = light frosted acrylic, visually simulated
+         glass   = "liquid glass": high transparency, specular rim,
+                   layered refraction gradients, softer/larger radii
+       All windows are transparent + frameless; a system-level DWM blur would
+       paint an opaque rectangle behind the rounded cards, so this is pure CSS.
+       --glass-filter applies backdrop-filter to the in-window layers.
+       NOTE: --hi must stay ALL-INSET. The cards fill a rectangular
+       transparent window; an outer box-shadow is clipped by that
+       rectangle and leaves four SQUARE dark marks outside the rounded
+       corners (worst at the bottom when offset downwards, v2.9.7).
+       Keep this block byte-identical across all six UI files. */
+    html[data-surface="acrylic"] {
+      --surface:        linear-gradient(155deg, rgba(255,255,255,0.66), rgba(255,255,255,0.04) 58%), rgba(246, 249, 255, 0.88);
+      --surface-solid:  rgba(246, 249, 255, 0.94);
+      --surface-float:  linear-gradient(155deg, rgba(255,255,255,0.72), rgba(255,255,255,0.10)), rgba(255, 255, 255, 0.94);
+      --surface-sunken: rgba(228, 235, 246, 0.92);
+      --surface-veil:   rgba(24, 40, 62, 0.07);
+      --line:           rgba(28, 46, 70, 0.16);
+      --line-soft:      rgba(28, 46, 70, 0.10);
+      --hi:             inset 0 1px 0 rgba(255,255,255,0.95), inset 0 0 0 1px rgba(255,255,255,0.40), inset 0 -16px 28px rgba(24,42,68,0.06), inset 0 16px 28px rgba(255,255,255,0.30);
+      --fg:             #1b2735;
+      --fg-1:           rgba(27, 39, 53, 0.76);
+      --fg-2:           rgba(27, 39, 53, 0.56);
+      --fg-3:           rgba(27, 39, 53, 0.42);
+      --fg-rgb:         27, 39, 53;
+      --fg-bright:      #0d1a28;
+      --veil-rgb:       24, 40, 62;
+      --fg-soft-rgb:    27, 39, 53;
+      --danger-soft:    #a12f28;
+      --danger:         #c0443b;
+      --danger-fg:      #a12f28;
+      --ok:             #1d8551;
+      --ok-fg:          #166a40;
+      --glass-filter:   blur(18px) saturate(1.5);
+      --r-card:         22px;
+    }
+    /* [data-theme] raises specificity above html[data-theme="..."], so the
+       accent TEXT colours can be re-tuned for a light surface without
+       touching the accent itself (the user's accent choice survives). */
+    html[data-surface="acrylic"][data-theme] {
+      --accent-fg:   color-mix(in srgb, var(--accent) 72%, #0d1722);
+      --accent-fg-2: color-mix(in srgb, var(--accent) 90%, #0d1722);
+      --accent-fg-3: color-mix(in srgb, var(--accent) 82%, #0d1722);
+    }
+    html[data-surface="glass"] {
+      --surface:        linear-gradient(135deg, rgba(255,255,255,0.24), rgba(255,255,255,0.02) 36%, rgba(120,175,255,0.14) 76%), radial-gradient(130% 90% at 10% 0%, rgba(255,255,255,0.16), rgba(255,255,255,0) 62%), rgba(12, 20, 34, 0.58);
+      --surface-solid:  rgba(14, 22, 36, 0.68);
+      --surface-float:  linear-gradient(135deg, rgba(255,255,255,0.20), rgba(255,255,255,0.03) 60%), rgba(22, 32, 48, 0.70);
+      --surface-sunken: rgba(10, 18, 30, 0.62);
+      --surface-veil:   rgba(255, 255, 255, 0.12);
+      --line:           rgba(255, 255, 255, 0.34);
+      --line-soft:      rgba(255, 255, 255, 0.16);
+      --hi:             inset 0 1px 0 rgba(255,255,255,0.42), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 0 0 2px rgba(var(--accent-rgb), 0.12), inset 0 -24px 40px rgba(0,0,0,0.12), inset 0 20px 40px rgba(255,255,255,0.06);
+      --fg:             #f4f9ff;
+      --fg-1:           rgba(238, 246, 255, 0.86);
+      --fg-2:           rgba(238, 246, 255, 0.70);
+      --fg-3:           rgba(238, 246, 255, 0.56);
+      --fg-rgb:         238, 246, 255;
+      --fg-bright:      #ffffff;
+      --veil-rgb:       255, 255, 255;
+      --fg-soft-rgb:    238, 246, 255;
+      --danger-soft:    #ffb3ac;
+      --danger:         #f08a80;
+      --danger-fg:      #ffb3ac;
+      --ok:             #7fd6a0;
+      --ok-fg:          #a6e8bf;
+      --glass-filter:   blur(26px) saturate(1.8);
+      --r-card:         26px;
+    }
+    html[data-surface="glass"][data-theme] {
+      --accent-fg:   color-mix(in srgb, var(--accent) 78%, white);
+      --accent-fg-2: color-mix(in srgb, var(--accent) 86%, white);
+      --accent-fg-3: color-mix(in srgb, var(--accent) 92%, white);
+    }
+    /* v2.9.6: a translucent card sits on whatever wallpaper the user has;
+       a subtle shadow keeps white text readable on light wallpapers without
+       tinting the glass itself. text-shadow inherits to all descendants. */
+    html[data-surface="glass"] body {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    /* v2.9.6 SURFACE VARIANTS END */
+
+
+
+  /* 设置面板（v2.8.0）。
+     视觉语言跟待办面板（todos.html）保持一套：同一张暗色卡片、同样 20px 圆角、
+     同样的描边亮度。两个窗口会同时出现在屏幕上，长得不像一家人会很出戏。 */
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--fg);
+    user-select: none;
+  }
+
+  .card {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--r-card);
+    background: var(--surface);
+    backdrop-filter: var(--glass-filter);
+    border: 1px solid var(--line);
+    box-shadow: var(--hi);
+    overflow: hidden;
+  }
+
+  /* ---------------------------------------------------------------- 头部 */
+  .head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 54px;
+    padding: 0 14px 0 20px;
+    border-bottom: 1px solid var(--line-soft);
+    /* 无边框窗口没有标题栏，不给拖就没法挪 */
+    -webkit-app-region: drag;
+  }
+  .head .title { font-size: 15px; font-weight: 600; letter-spacing: 0.5px; }
+  .head .spacer { flex: 1 1 auto; }
+  /* 版本号钉在头部最右（关闭按钮左边）。
+     ★ 特意开 no-drag + user-select：报问题的时候要能把版本号选中复制走，
+       整条头部是拖拽区，不给这两句就只能干看着。 */
+  .head .ver {
+    -webkit-app-region: no-drag;
+    font-size: 11px;
+    color: var(--fg-3);
+    letter-spacing: 0.3px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    user-select: text;
+    cursor: text;
+  }
+  .head button.close {
+    -webkit-app-region: no-drag;
+    width: 22px; height: 22px;
+    border: none; border-radius: 6px;
+    background: rgba(242, 85, 90, 0.88);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.14s;
+  }
+  .head button.close:hover { background: #ff6b70; }
+  /* 两道白线画个叉 —— 纯 CSS，不用图片也不用字符（字符在不同系统字体下位置会偏） */
+  .head button.close::before,
+  .head button.close::after {
+    content: '';
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 10px; height: 1.6px;
+    background: #fff;
+    border-radius: 1px;
+  }
+  .head button.close::before { transform: translate(-50%, -50%) rotate(45deg); }
+  .head button.close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+  /* ---------------------------------------------------------------- 内容区 */
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 4px 0 14px;
+  }
+  .body::-webkit-scrollbar { width: 8px; }
+  .body::-webkit-scrollbar-thumb {
+    background: rgba(var(--veil-rgb), 0.12);
+    border-radius: 4px;
+  }
+  .body::-webkit-scrollbar-thumb:hover { background: rgba(var(--veil-rgb), 0.2); }
+
+  /* 分组标题。
+     小字 + 大写字距，作用是"扫一眼就能跳组"，不抢内容注意力。 */
+  h3 {
+    margin: 14px 20px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    color: rgba(var(--fg-rgb), 0.38);
+    text-transform: uppercase;
+  }
+  section + section h3 { margin-top: 18px; }
+
+  /* ---------------------------------------------------------------- 行 */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 42px;
+    padding: 0 20px;
+  }
+  .row:hover { background: rgba(var(--veil-rgb), 0.025); }
+  .row .k {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .row .k .d { font-size: 11px; color: rgba(var(--fg-rgb), 0.38); }
+  /* 模型文件夹的路径可能很长（比如用户目录下面好几层），
+     不折行会把同一行右边那三颗按钮挤出卡片。 */
+  .row .k .d.path {
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+    color: rgba(var(--fg-rgb), 0.5);
+  }
+  .row .v {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: rgba(var(--fg-rgb), 0.6);
+    min-width: 38px;
+    text-align: right;
+  }
+
+  /* ---------------------------------------------------------------- 开关 */
+  .sw {
+    flex: 0 0 auto;
+    width: 38px; height: 22px;
+    border: none;
+    border-radius: 11px;
+    background: rgba(var(--veil-rgb), 0.13);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.16s;
+    padding: 0;
+  }
+  .sw::after {
+    content: '';
+    position: absolute;
+    left: 3px; top: 3px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: rgba(var(--veil-rgb), 0.72);
+    transition: transform 0.16s, background 0.16s;
+  }
+  .sw[aria-checked="true"] { background: var(--accent); }
+  .sw[aria-checked="true"]::after { transform: translateX(16px); background: #fff; }
+  .sw:disabled { opacity: 0.35; cursor: default; }
+
+  /* ---------------------------------------------------------------- 分段选择 */
+  .seg {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(var(--veil-rgb), 0.06);
+  }
+  .seg button {
+    border: none;
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+    font-family: inherit;
+    color: rgba(var(--fg-rgb), 0.55);
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.14s, color 0.14s;
+    white-space: nowrap;
+  }
+  .seg button:hover { color: rgba(var(--fg-rgb), 0.85); }
+  .seg button.on {
+    background: var(--accent);
+    color: var(--accent-on);
+  }
+  .seg:disabled { opacity: 0.4; }
+  .seg button:disabled { cursor: default; }
+
+  /* ---------------------------------------------------------------- 滑块 */
+  input[type="range"] {
+    flex: 0 0 148px;
+    width: 148px;
+    height: 20px;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+    margin: 0;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(var(--veil-rgb), 0.14);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--fg);
+    border: 2px solid rgba(var(--accent-rgb), 0.9);
+  }
+  input[type="range"]:disabled { opacity: 0.35; cursor: default; }
+
+  /* v2.11.0 番茄钟：四个小数字框。用面板变量，别让浏览器默认白底边框
+     在深色 / 亚克力 / 玻璃三套材质里各长一个样。 */
+  input.num {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 26px;
+    padding: 0 4px;
+    border: 1px solid rgba(var(--veil-rgb), 0.16);
+    border-radius: 8px;
+    background: rgba(var(--veil-rgb), 0.06);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    outline: none;
+  }
+  input.num:focus { border-color: rgba(var(--accent-rgb), 0.55); }
+  input.num:disabled { opacity: 0.4; }
+
+  /* v2.12.0 日期时钟胶囊：模板输入框 + 颜色选择器。
+     继续用面板变量，别让浏览器默认白底在三套材质里各长一个样。 */
+  input.tpl {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 28px;
+    padding: 0 9px;
+    border: 1px solid rgba(var(--veil-rgb), 0.16);
+    border-radius: 8px;
+    background: rgba(var(--veil-rgb), 0.06);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    user-select: text;
+  }
+  input.tpl:focus { border-color: rgba(var(--accent-rgb), 0.55); }
+  input[type="color"] {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 26px;
+    padding: 2px;
+    border: 1px solid rgba(var(--veil-rgb), 0.16);
+    border-radius: 8px;
+    background: rgba(var(--veil-rgb), 0.06);
+    cursor: pointer;
+  }
+
+  /* ---------------------------------------------------------------- 小按钮 */
+  .btn {
+    flex: 0 0 auto;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--veil-rgb), 0.10);
+    background: transparent;
+    color: rgba(var(--fg-rgb), 0.7);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.14s, color 0.14s, border-color 0.14s;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: rgba(var(--accent-rgb), 0.18);
+    border-color: rgba(var(--accent-rgb), 0.4);
+    color: var(--accent-fg-2);
+  }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+  .btn:disabled:hover {
+    background: transparent;
+    border-color: rgba(var(--veil-rgb), 0.10);
+    color: rgba(var(--fg-rgb), 0.7);
+  }
+  /* v2.10.0：试听中的那颗按钮变「停止」，给个明确的高亮态 */
+  .btn.on {
+    background: rgba(var(--accent-rgb), 0.22);
+    border-color: rgba(var(--accent-rgb), 0.55);
+    color: var(--accent-fg-2);
+  }
+  /* 音频文件名可能很长，别把右边三颗按钮挤出卡片 */
+  .sfxrow .k .d {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+
+  /* ---------------------------------------------------------------- 模型选择 */
+  /* 形象名本身就是个按钮 —— 点开下面展开清单。
+     做成「就地展开」而不是弹出层：弹出层在无边框透明窗口里要自己算位置、
+     还要处理"点到外面就收"，容易跟主窗口的拖拽区打架。展开式没这些麻烦。 */
+  .row .modelname {
+    flex: 0 1 auto;
+    max-width: 260px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface-veil);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row .modelname:hover { background: rgba(var(--accent-rgb), 0.16); }
+  .row .modelname .caret {
+    flex: 0 0 auto;
+    font-size: 9px;
+    color: rgba(var(--fg-rgb), 0.4);
+    transition: transform 0.16s;
+  }
+  .row .modelname[aria-expanded="true"] .caret { transform: rotate(180deg); }
+
+  .models {
+    padding: 4px 20px 10px;
+  }
+  .models input[type="text"] {
+    width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--veil-rgb), 0.10);
+    background: rgba(0, 0, 0, 0.25);
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+  }
+  .models input[type="text"]:focus { border-color: rgba(var(--accent-rgb), 0.55); }
+  .models input[type="text"]::placeholder { color: rgba(var(--fg-rgb), 0.3); }
+
+  .mlist {
+    margin-top: 6px;
+    max-height: 216px;
+    overflow-y: auto;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.22);
+  }
+  .mlist::-webkit-scrollbar { width: 8px; }
+  .mlist::-webkit-scrollbar-thumb {
+    background: rgba(var(--veil-rgb), 0.12);
+    border-radius: 4px;
+  }
+  .mitem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    color: rgba(var(--fg-soft-rgb), 0.8);
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  .mitem:hover { background: rgba(var(--veil-rgb), 0.06); }
+  .mitem.on { background: rgba(var(--accent-rgb), 0.2); color: var(--accent-fg-2); }
+  .mitem .tag {
+    flex: 0 0 auto;
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(var(--veil-rgb), 0.09);
+    color: rgba(var(--fg-rgb), 0.5);
+  }
+  .mitem .name {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mitem .cur { flex: 0 0 auto; font-size: 11px; color: var(--accent-fg); }
+  .mempty {
+    padding: 14px 10px;
+    font-size: 12px;
+    text-align: center;
+    color: rgba(var(--fg-rgb), 0.35);
+  }
+
+  /* ---------------------------------------------------------------- 只读信息行 */
+  .info {
+    padding: 2px 20px 6px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--fg-3);
+  }
+  .info b { color: rgba(var(--fg-rgb), 0.7); font-weight: 600; }
+  .info .warn { color: var(--danger-fg); }
+
+  /* 左下角的状态提示（保存成功之类）。不弹窗，免得打断操作 */
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--surface-sunken);
+    backdrop-filter: var(--glass-filter);
+    border: 1px solid rgba(var(--veil-rgb), 0.10);
+    font-size: 12px;
+    color: var(--fg-1);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s;
+    white-space: nowrap;
+  }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="head">
+      <span class="title" id="headTitle">设置</span>
+      <span class="spacer"></span>
+      <span class="ver" id="headVer" title="当前运行的桌宠版本"></span>
+      <button class="close" id="close" title="关闭（Esc）"></button>
+    </div>
+
+    <div class="body" id="body">
+
+      <!-- ============================================================ 形象 -->
+      <section>
+        <h3>形象</h3>
+
+        <!-- ★ v2.9.5 主题色放在「形象」组里，不新增分组：
+             --settingcheck 验的就是五组结构，多一组会把老断言全打红。
+             四个按钮只是换强调色，材质仍是 v2.9.4 统一的深卡片。 -->
+        <div class="row">
+          <span class="k">主题色<span class="d">所有窗口一起换，重启也记得</span></span>
+          <div class="seg" id="segTheme">
+            <button data-v="amber">琥珀</button>
+            <button data-v="blue">海蓝</button>
+            <button data-v="teal">青绿</button>
+            <button data-v="violet">紫藤</button>
+          </div>
+        </div>
+
+        <!-- ★ v2.9.6 材质和强调色正交：3 × 4 = 12 种，换材质不丢强调色。
+             仍放在「形象」组，五组结构不变（settingcheck 验的就是这个）。 -->
+        <div class="row">
+          <span class="k">外观材质<span class="d">深色原样 / 浅色亚克力 / 液态玻璃</span></span>
+          <div class="seg" id="segSurface">
+            <button data-v="dark">深色</button>
+            <button data-v="acrylic">亚克力</button>
+            <button data-v="glass">玻璃</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="k">当前形象</span>
+          <button class="modelname" id="modelBtn" aria-expanded="false">
+            <span id="modelLabel">内置角色</span>
+            <span class="caret">▼</span>
+          </button>
+        </div>
+
+        <!-- 模型清单：就地展开。默认收起，展开时把下面的内容顶下去 -->
+        <div class="models" id="models" hidden>
+          <input type="text" id="modelSearch" placeholder="搜模型名…（Esc 关闭清单）" />
+          <div class="mlist" id="modelList"></div>
+        </div>
+
+        <div class="row">
+          <span class="k">大小<span class="d">按住 Ctrl 滚轮也能无级调</span></span>
+          <!-- ★ step 必须是 1，不能用 5：桌宠支持 Ctrl+滚轮**无级**缩放，
+               配置里会出现 0.58 这种非 5 倍数的值。step=5 时浏览器会把
+               input.value 吸附到 60，面板就比实际大了 2% —— 而且用户一碰
+               滑块，配置会被悄悄改成 0.60。step=1 才能如实反映连续值。 -->
+          <input type="range" id="scale" min="40" max="250" step="1" />
+          <span class="v" id="scaleV">100%</span>
+        </div>
+
+        <div class="row">
+          <span class="k">透明度<span class="d">再低就找不着它了，下限 35%</span></span>
+          <input type="range" id="opacity" min="35" max="100" step="1" />
+          <span class="v" id="opacityV">100%</span>
+        </div>
+      </section>
+
+      <!-- ============================================================ 行为 -->
+      <section>
+        <h3>行为</h3>
+
+        <div class="row">
+          <span class="k">始终置顶<span class="d">关掉之后会被别的窗盖住</span></span>
+          <button class="sw" id="swAlwaysOnTop" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">锁定位置<span class="d">锁上之后拖不动，防误碰</span></span>
+          <button class="sw" id="swLocked" role="switch" aria-checked="false"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">点击穿透<span class="d">整窗放行鼠标；关掉它得靠热键或托盘</span></span>
+          <button class="sw" id="swClickThrough" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">对话气泡</span>
+          <button class="sw" id="swBubble" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">空闲时自言自语<span class="d">要开着气泡才说得出来</span></span>
+          <button class="sw" id="swIdleTalk" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">提示音效<span class="d">到点响一声、整点敲一下</span></span>
+          <button class="btn" id="btnTestSfx">试听</button>
+          <button class="sw" id="swSfx" role="switch" aria-checked="true"></button>
+        </div>
+
+        <!-- ★ v2.10.0 自定义提示音：三个事件各自可设自己的音频文件，
+             留空就自动回退内置合成音。仍放「行为」组，五组结构不变
+             （settingcheck 验的就是这个）。
+             选中的文件会被复制进 %APPDATA%/desktop-pet/sounds/，
+             所以用户把原音乐挪走 / 删掉，桌宠这边都还在。 -->
+        <div class="row">
+          <span class="k">提示音音量<span class="d">内置音和自定义音一起调</span></span>
+          <input type="range" id="sfxVolume" min="0" max="100" step="1" value="100" />
+          <span class="v" id="sfxVolumeV">100%</span>
+        </div>
+
+        <div class="row sfxrow">
+          <span class="k">到点提醒<span class="d" id="sfxDescReminder">内置「叮—咚」</span></span>
+          <button class="btn" data-sfx="reminder" data-act="pick">选择…</button>
+          <button class="btn" data-sfx="reminder" data-act="preview">试听</button>
+          <button class="btn" data-sfx="reminder" data-act="clear">清除</button>
+        </div>
+
+        <div class="row sfxrow">
+          <span class="k">待办完成<span class="d" id="sfxDescDone">内置「叮—叮」</span></span>
+          <button class="btn" data-sfx="done" data-act="pick">选择…</button>
+          <button class="btn" data-sfx="done" data-act="preview">试听</button>
+          <button class="btn" data-sfx="done" data-act="clear">清除</button>
+        </div>
+
+        <div class="row sfxrow">
+          <span class="k">整点报时<span class="d" id="sfxDescHourly">内置「当」</span></span>
+          <button class="btn" data-sfx="hourly" data-act="pick">选择…</button>
+          <button class="btn" data-sfx="hourly" data-act="preview">试听</button>
+          <button class="btn" data-sfx="hourly" data-act="clear">清除</button>
+        </div>
+
+        <!-- ★ v2.11.0 番茄钟：仍放「行为」组，不新增第六个 section
+             （--settingcheck 验的就是五组标题全等）。
+             起停是动作，四个数字是配置；面板一律不做乐观更新，
+             等主进程 pushSettings() 回读真实状态再画。 -->
+        <div class="row">
+          <span class="k">番茄钟<span class="d" id="pomoDesc">25/5/15 分钟 × 4 轮 · 未开始</span></span>
+          <button class="btn" id="btnPomoToggle">开始</button>
+          <button class="btn" id="btnPomoStop">停止</button>
+        </div>
+
+        <div class="row">
+          <span class="k">专注 / 短休 / 长休<span class="d">分钟；改了从下一阶段生效，正在跑的不打断</span></span>
+          <input class="num" id="pomoFocus" type="number" min="1" max="180" step="1" value="25" aria-label="专注分钟" />
+          <input class="num" id="pomoBreak" type="number" min="1" max="60" step="1" value="5" aria-label="短休分钟" />
+          <input class="num" id="pomoLong" type="number" min="1" max="180" step="1" value="15" aria-label="长休分钟" />
+        </div>
+
+        <div class="row">
+          <span class="k">轮数<span class="d">几轮专注之后进长休并收工</span></span>
+          <input class="num" id="pomoRounds" type="number" min="1" max="12" step="1" value="4" aria-label="轮数" />
+          <span class="v" id="pomoHint">托盘也能起停</span>
+        </div>
+
+        <!-- ★ v2.8.0 把「更多设置」整棵子树搬进面板时，这一项差点跟着一起没了：
+             它是**动作**不是配置，可菜单瘦到 7 项之后也没它的位置了。
+             而它偏偏是"把桌宠拖到屏幕外找不着"的唯一退路，不能没有。 -->
+        <div class="row">
+          <span class="k">回到屏幕中央<span class="d">拖到屏幕外找不着了，点它捞回来</span></span>
+          <button class="btn" id="btnRecenter">回中央</button>
+        </div>
+      </section>
+
+      <!-- ============================================================ 不挡事 -->
+      <section>
+        <h3>不挡事</h3>
+
+        <div class="row">
+          <span class="k">全屏时自动隐藏<span class="d" id="fsDesc">看视频/开会时让开，退出全屏再出来</span></span>
+          <button class="sw" id="swFullscreen" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">勿扰<span class="d" id="quietDesc">静默期间不冒泡、不说话</span></span>
+          <div class="seg" id="segQuiet">
+            <button data-v="off">关闭</button>
+            <button data-v="work">工作时段</button>
+            <button data-v="night">夜间</button>
+            <button data-v="temp">静默 1 小时</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="k">整点报时</span>
+          <button class="sw" id="swHourly" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">报时时段</span>
+          <div class="seg" id="segHourly">
+            <button data-v="work">09–16</button>
+            <button data-v="evening">17–23</button>
+            <button data-v="all">全天</button>
+          </div>
+        </div>
+
+        <!-- ★ v2.12.0 日期时钟胶囊：常驻桌面挂件，跟桌宠/全屏都各管各的 -->
+        <div class="row">
+          <span class="k">日期时钟胶囊<span class="d" id="clockDesc">独立常驻，拖胶囊换位置</span></span>
+          <button class="sw" id="swClockPill" role="switch" aria-checked="false"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">锁定位置<span class="d" id="clockLockDesc">锁上后不能拖，鼠标穿透不挡事</span></span>
+          <button class="sw" id="swClockLocked" role="switch" aria-checked="false"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">内容模板<span class="d">{yyyy} {M} {d} {周} {HH}:{mm}:{ss}</span></span>
+          <input class="tpl" id="clockTemplate" type="text" maxlength="120"
+                 spellcheck="false" autocomplete="off" />
+        </div>
+
+        <div class="row">
+          <span class="k">背景透明度<span class="d" id="clockOpacityV">88%</span></span>
+          <input type="range" id="clockOpacity" min="0" max="100" step="1" value="88" />
+        </div>
+
+        <div class="row">
+          <span class="k">字号 / 颜色</span>
+          <input class="num" id="clockFontSize" type="number" min="10" max="40"
+                 step="1" value="15" aria-label="时钟字号" />
+          <input type="color" id="clockColor" value="#eef4fb" aria-label="时钟字体颜色" />
+        </div>
+      </section>
+
+      <!-- ============================================================ 待办面板 -->
+      <section>
+        <h3>待办面板</h3>
+
+        <div class="row">
+          <span class="k">面板始终置顶<span class="d">跟桌宠的置顶各管各的</span></span>
+          <button class="sw" id="swTodoTop" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">锁定面板位置</span>
+          <button class="sw" id="swTodoLocked" role="switch" aria-checked="false"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">贴边吸附<span class="d">松手时离屏幕边 12px 内就贴上去</span></span>
+          <button class="sw" id="swTodoSnap" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">面板大小<span class="d" id="todoSizeDesc">拖面板右下角改，尺寸会记住</span></span>
+          <button class="btn" id="btnResetTodoSize">恢复默认大小</button>
+        </div>
+      </section>
+
+      <!-- ============================================================ 系统 -->
+      <section>
+        <h3>系统</h3>
+
+        <div class="row">
+          <span class="k">开机启动<span class="d">写注册表；被策略挡住时会提示</span></span>
+          <button class="sw" id="swLaunch" role="switch" aria-checked="false"></button>
+        </div>
+
+        <div class="row">
+          <span class="k">全局热键<span class="d">在任何程序里都生效</span></span>
+          <button class="sw" id="swHotkeys" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="info" id="hotkeyInfo"></div>
+
+        <div class="row">
+          <span class="k">换键</span>
+          <button class="btn" id="btnCycleHotkeys">换下一组</button>
+          <button class="btn" id="btnReapplyHotkeys">重新注册</button>
+        </div>
+
+        <!-- 为什么这行变复杂了：安装版**不打包模型**（585MB 塞不进安装包），
+             而很多人的模型早就躺在别处。所以除了「打开」，还得能直接指过去。 -->
+        <div class="row">
+          <span class="k">模型文件夹<span class="d path" id="modelsDirDesc"></span></span>
+          <button class="btn" id="btnOpenModels">打开</button>
+          <button class="btn" id="btnPickModelsDir">换位置…</button>
+          <button class="btn" id="btnRescan">重新扫描</button>
+        </div>
+        <div class="row">
+          <span class="k">回到默认位置<span class="d">安装版默认用 exe 旁边的 models 文件夹</span></span>
+          <button class="btn" id="btnResetModelsDir">回默认</button>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+<script>
+  'use strict';
+
+  const api = window.petAPI;
+
+  /** 主进程推来的全量状态。null = 还没拿到 */
+  let st = null;
+  /** 模型清单是否展开 */
+  let modelsOpen = false;
+  /**
+   * 正在拖的滑块。
+   *
+   * ★ 为什么要这个标记：滑块是**一边拖一边发**的（input 事件），
+   *   每发一次主进程都会推一份新状态回来。推回来的值如果立刻写回滑块，
+   *   会和用户的手指打架 —— 拖动中滑块的拇指会一跳一跳的。
+   *   （滑块自己知道自己在哪儿，不需要主进程告诉它。松手之后才让它对齐。）
+   */
+  let dragging = null;
+  let toastTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function toast(text) {
+    const el = $('toast');
+    el.textContent = text;
+    el.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 1800);
+  }
+
+  // ---------------------------------------------------------------- 发送
+  /**
+   * 改一项配置。
+   *
+   * ★ 这里**不做任何乐观更新**（不像待办面板的置顶按钮那样先翻一下再校准）。
+   *   原因：设置面板的每一项都对应一个真实副作用（置顶、穿透、热键注册），
+   *   副作用可能失败（比如注册表被策略挡住、热键撞了），
+   *   乐观更新会让界面说谎。等主进程推回真实状态再画，慢一帧但不会骗人。
+   */
+  function set(key, value) {
+    api.settingsSet(key, value);
+  }
+
+  // ★ v2.10.0 起动作可以带参数（试听 / 选文件 / 清除要指定是哪个事件）
+  function act(name, arg) {
+    api.settingsAction(name, arg);
+  }
+
+  // ---------------------------------------------------------------- 渲染
+  function render() {
+    if (!st) return;
+
+    // ---- 头部最右：版本号（跟着主进程给的真实版本走，不写死） ----
+    $('headVer').textContent = st.version ? 'v' + st.version : '';
+
+    // ---- 形象 ----
+    // ★ v2.9.5 主题色 / v2.9.6 材质：跟其它项一样不做乐观更新，
+    //   等主进程回读的真实状态再画；两个维度各画各的，互不干扰。
+    seg('segTheme', st.theme || 'amber');
+    seg('segSurface', st.surface || 'dark');
+    $('modelLabel').textContent = st.modelLabel || '内置角色';
+    renderModels();
+
+    if (dragging !== 'scale') {
+      $('scale').value = Math.round((st.scale || 1) * 100);
+      $('scaleV').textContent = Math.round((st.scale || 1) * 100) + '%';
+    }
+    if (dragging !== 'opacity') {
+      $('opacity').value = Math.round((st.opacity || 1) * 100);
+      $('opacityV').textContent = Math.round((st.opacity || 1) * 100) + '%';
+    }
+
+    // ---- 行为 ----
+    sw('swAlwaysOnTop', st.alwaysOnTop);
+    sw('swLocked', st.locked);
+    sw('swClickThrough', st.clickThrough);
+    sw('swBubble', st.bubbleEnabled);
+    sw('swIdleTalk', st.idleTalk);
+    sw('swSfx', st.sfxEnabled);
+
+    // ---- 行为：v2.10.0 自定义提示音 ----
+    // 和其余项一样不乐观更新：文件名、音量、试听按钮的「停止 / 试听」
+    // 全部读主进程回读的真实状态，连"文件丢了"都照实说。
+    if (dragging !== 'sfxVolume') {
+      const vol = Math.round(
+        (typeof st.sfxVolume === 'number' ? st.sfxVolume : 1) * 100);
+      $('sfxVolume').value = vol;
+      $('sfxVolumeV').textContent = vol + '%';
+    }
+    const SFX_UI = [
+      ['reminder', 'sfxDescReminder', '内置「叮—咚」'],
+      ['done', 'sfxDescDone', '内置「叮—叮」'],
+      ['hourly', 'sfxDescHourly', '内置「当」'],
+    ];
+    for (const [ev, descId, builtinText] of SFX_UI) {
+      const status = (st.sfxStatus && st.sfxStatus[ev]) || 'builtin';
+      const name = st.sfxCustom && st.sfxCustom[ev];
+      $(descId).textContent = status === 'custom'
+        ? '已设置：' + name
+        : status === 'missing'
+          ? '文件丢了，暂时用内置音'
+          : builtinText;
+      const clearBtn = document.querySelector(
+        'button[data-sfx="' + ev + '"][data-act="clear"]');
+      if (clearBtn) clearBtn.disabled = (status === 'builtin');
+      const previewBtn = document.querySelector(
+        'button[data-sfx="' + ev + '"][data-act="preview"]');
+      if (previewBtn) {
+        const playing = !!st.sfxPlaying && st.sfxPreviewEvent === ev;
+        previewBtn.textContent = playing ? '停止' : '试听';
+        previewBtn.classList.toggle('on', playing);
+      }
+    }
+    // 老的那颗「提示音效 → 试听」试的也是 reminder，共用同一个真实状态：
+    // 播到一半时同样写「停止」，再点一下就掐掉，别让两个入口说两种话。
+    const legacyBtn = $('btnTestSfx');
+    if (legacyBtn) {
+      const playing = !!st.sfxPlaying && st.sfxPreviewEvent === 'reminder';
+      legacyBtn.textContent = playing ? '停止' : '试听';
+      legacyBtn.classList.toggle('on', playing);
+    }
+
+    // ---- 行为：v2.11.0 番茄钟 ----
+    // ★ 面板只在状态变化时收到 pushSettings()，不是每秒一次。所以这里
+    //   **故意不显示剩余秒数**（会停在一个数上看着像卡死），实时倒计时
+    //   交给常驻胶囊。这里只说清楚「在哪个阶段、第几轮、要不要继续」。
+    const pomo = st.pomodoro || {};
+    $('pomoDesc').textContent = !pomo.running
+      ? (pomo.phase === 'done'
+        ? '这一轮跑完了 · 随时可以再开一轮'
+        : `${pomo.focusMin}/${pomo.breakMin}/${pomo.longMin} 分钟 × ${pomo.rounds} 轮 · 未开始`)
+      : `${pomo.phaseLabel} · 第 ${pomo.round}/${pomo.rounds} 轮`
+        + (pomo.paused ? '（已暂停）' : '') + ' · 倒计时看胶囊';
+    // 数字框正在编辑时不回写，免得主进程回读把刚敲到一半的值冲掉。
+    for (const [id, v] of [
+      ['pomoFocus', pomo.focusMin], ['pomoBreak', pomo.breakMin],
+      ['pomoLong', pomo.longMin], ['pomoRounds', pomo.rounds],
+    ]) {
+      const el = $(id);
+      if (el && document.activeElement !== el && Number.isFinite(v)) el.value = String(v);
+    }
+    $('btnPomoToggle').textContent = !pomo.running ? '开始'
+      : pomo.paused ? '继续' : '暂停';
+    $('btnPomoToggle').classList.toggle('on', !!pomo.running && !pomo.paused);
+    $('btnPomoStop').disabled = !pomo.running;
+
+    // ---- 不挡事 ----
+    // 全屏检测靠 PowerShell 子进程。环境不支持时开关置灰并说明原因 ——
+    // 勾了没反应比置灰更让人困惑。
+    const fsOk = st.fsAvailable !== false;
+    sw('swFullscreen', st.hideOnFullscreen, !fsOk);
+    if (!fsOk) {
+      $('fsDesc').innerHTML = '<span class="warn">当前环境用不了（PowerShell 被挡住）</span>';
+    }
+
+    seg('segQuiet', st.quietMode === 'temp' && st.quietLeftMin > 0 ? 'temp' : st.quietMode);
+    $('quietDesc').textContent = (st.quietMode === 'temp' && st.quietLeftMin > 0)
+      ? `静默中，还剩 ${st.quietLeftMin} 分钟`
+      : '静默期间不冒泡、不说话';
+
+    sw('swHourly', st.hourlyEnabled);
+    seg('segHourly', st.hourlyChime, !st.hourlyEnabled);
+
+    // ---- 不挡事：v2.12.0 日期时钟胶囊 ----
+    // 不做乐观更新：输入框和颜色都等主进程回读，免得白名单收敛后界面说谎。
+    const cp = st.clockPill || {};
+    sw('swClockPill', !!cp.enabled);
+    sw('swClockLocked', !!cp.locked, !cp.enabled);
+    $('clockLockDesc').textContent = !cp.enabled
+      ? '先打开时钟胶囊'
+      : (cp.locked ? '已锁住位置，鼠标穿透' : '锁上后不能拖，鼠标穿透不挡事');
+    $('clockDesc').textContent = cp.enabled
+      ? (cp.pos ? '已摆好，拖胶囊换位置' : '开着，拖胶囊换位置')
+      : '独立常驻，拖胶囊换位置';
+    if (document.activeElement !== $('clockTemplate')) {
+      $('clockTemplate').value = cp.template || '';
+    }
+    if (dragging !== 'clockPillOpacity') {
+      $('clockOpacity').value = Number.isFinite(cp.opacity) ? cp.opacity : 88;
+    }
+    $('clockOpacityV').textContent = (Number.isFinite(cp.opacity) ? cp.opacity : 88) + '%';
+    if (document.activeElement !== $('clockFontSize')) {
+      $('clockFontSize').value = Number.isFinite(cp.fontSize) ? cp.fontSize : 15;
+    }
+    $('clockColor').value = cp.color || '#eef4fb';
+
+    // ---- 待办面板 ----
+    sw('swTodoTop', st.todoAlwaysOnTop);
+    sw('swTodoLocked', st.todoLocked);
+    sw('swTodoSnap', st.todoSnap);
+    $('btnResetTodoSize').disabled = !st.todoSize;
+    $('todoSizeDesc').textContent = st.todoSize
+      ? `当前 ${st.todoSize.w}×${st.todoSize.h}`
+      : '拖面板右下角改，尺寸会记住';
+
+    // ---- 系统 ----
+    $('modelsDirDesc').textContent = st.modelsDir || '';
+    $('btnResetModelsDir').disabled = !!st.modelsDirDefault;
+
+    sw('swLaunch', st.launchAtLogin);
+    sw('swHotkeys', st.hotkeysEnabled);
+    $('btnCycleHotkeys').disabled = !st.hotkeysEnabled;
+    $('btnReapplyHotkeys').disabled = !st.hotkeysEnabled;
+    renderHotkeyInfo();
+  }
+
+  function sw(id, on, disabled) {
+    const el = $(id);
+    el.setAttribute('aria-checked', on ? 'true' : 'false');
+    el.disabled = !!disabled;
+  }
+
+  function seg(id, value, disabled) {
+    const box = $(id);
+    for (const b of box.querySelectorAll('button')) {
+      b.classList.toggle('on', b.dataset.v === value);
+      b.disabled = !!disabled;
+    }
+  }
+
+  /**
+   * 热键那三行的文字。
+   *
+   * ★ 状态必须写出来：`globalShortcut.register()` 失败是**静默**的（返回 false），
+   *   不写明「被别的软件占了」，用户只会觉得"这个键没反应"。
+   */
+  function renderHotkeyInfo() {
+    const lines = [];
+    const stMap = st.hotkeyState || {};
+    const keys = st.hotkeyKeys || [];
+    for (const k of keys) {
+      const acc = (st.hotkeys && st.hotkeys[k]) || '';
+      const state = stMap[k] || 'off';
+      const tail = state === 'conflict' ? '<span class="warn"> · 被别的软件占了</span>'
+        : (state === 'error' ? '<span class="warn"> · 写法不对</span>'
+          : (state === 'off' ? ' · 未启用' : ''));
+      lines.push(`<b>${descOf(k)}</b> ${acc || '没设键'}${tail}`);
+    }
+    if (!st.hotkeysEnabled) lines.push('<span class="warn">全局热键已关闭，上面三条都不会响应</span>');
+    $('hotkeyInfo').innerHTML = lines.join('<br>');
+  }
+
+  function descOf(k) {
+    return ({ toggle: '藏 / 显示', passThrough: '切换穿透', remind5: `${st && st.hotkeyRemindMin || 5} 分钟后提醒` })[k] || k;
+  }
+
+  // ---------------------------------------------------------------- 模型清单
+  function renderModels() {
+    if (!modelsOpen) return;
+    const q = ($('modelSearch').value || '').trim().toLowerCase();
+    const all = st.models || [];
+    const hit = q
+      ? all.filter((m) => String(m.label || '').toLowerCase().includes(q)
+        || String(m.id || '').toLowerCase().includes(q))
+      : all;
+
+    const box = $('modelList');
+    box.innerHTML = '';
+
+    // 「内置角色」永远排第一 —— 它是保底选项（模型全坏掉时也能用）。
+    // ★ 但**搜索时要按名字一起过滤**：不然搜「zzzz」还剩一行「内置角色」，
+    //   下面又写「没找到」，自相矛盾 —— 用户看到的是"明明有一行却说没找到"。
+    const BUILTIN = { id: null, label: '内置角色（Canvas 手绘）', type: 'builtin' };
+
+    // ★ 配置里可能还留着一个**当前清单里没有**的模型 id：安装版默认零模型、
+    //   或者用户把模型文件夹换到了别处。这时候顶部「当前形象」会退回显示
+    //   「内置角色」，可清单里却一行都不挂「当前」—— 两边说的不一样，
+    //   用户根本不知道自己现在用的是哪个。所以先算一个"有效选择"：
+    //   找不到就当内置角色，跟顶部对齐。id 仍留在 config 里不删，
+    //   模型文件夹换回来之后选择会自动恢复。
+    const ids = new Set(all.map((m) => m.id));
+    const effective = st.model && ids.has(st.model) ? st.model : null;
+
+    const items = q
+      ? [BUILTIN, ...hit].filter((m) => String(m.label || '').toLowerCase().includes(q))
+      : [BUILTIN, ...hit];
+    for (const m of items) {
+      const on = effective === (m.id || null);
+      const row = document.createElement('div');
+      row.className = 'mitem' + (on ? ' on' : '');
+      row.dataset.id = m.id == null ? '' : m.id;
+
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = m.type === 'builtin' ? '内置'
+        : ({ spine: 'Spine', live2d: 'Live2D', sequence: '序列', image: '图片' })[m.type] || m.type;
+
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = m.label || m.id;
+
+      row.append(tag, name);
+      if (on) {
+        const cur = document.createElement('span');
+        cur.className = 'cur';
+        cur.textContent = '当前';
+        row.append(cur);
+      }
+      row.addEventListener('click', () => {
+        set('model', m.id == null ? null : m.id);
+        modelsOpen = false;
+        $('models').hidden = true;
+        $('modelBtn').setAttribute('aria-expanded', 'false');
+      });
+      box.append(row);
+    }
+
+    if (!items.length && q) {
+      const e = document.createElement('div');
+      e.className = 'mempty';
+      e.textContent = `没找到「${q}」`;
+      box.append(e);
+    }
+  }
+
+  // ---------------------------------------------------------------- 事件绑定
+  $('close').addEventListener('click', () => api.settingsClose());
+
+  $('modelBtn').addEventListener('click', () => {
+    modelsOpen = !modelsOpen;
+    $('models').hidden = !modelsOpen;
+    $('modelBtn').setAttribute('aria-expanded', modelsOpen ? 'true' : 'false');
+    if (modelsOpen) {
+      renderModels();
+      // 展开就聚焦搜索框：大多数人是要"找"某个模型，不是"翻"
+      $('modelSearch').value = '';
+      $('modelSearch').focus();
+      renderModels();
+    }
+  });
+
+  $('modelSearch').addEventListener('input', renderModels);
+  // 清单里的 Esc 只收清单，不关窗口 —— 两段式，跟待办面板的菜单一致
+  $('modelSearch').addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    modelsOpen = false;
+    $('models').hidden = true;
+    $('modelBtn').setAttribute('aria-expanded', 'false');
+  });
+
+  // 开关：点一下把它们翻过来，值由主进程推回来校准
+  const SWITCHES = {
+    swAlwaysOnTop: 'alwaysOnTop',
+    swLocked: 'locked',
+    swClickThrough: 'clickThrough',
+    swBubble: 'bubbleEnabled',
+    swIdleTalk: 'idleTalk',
+    swSfx: 'sfxEnabled',
+    swFullscreen: 'hideOnFullscreen',
+    swHourly: 'hourlyEnabled',
+    swTodoTop: 'todoAlwaysOnTop',
+    swTodoLocked: 'todoLocked',
+    swTodoSnap: 'todoSnap',
+    swClockPill: 'clockPillEnabled',
+    swClockLocked: 'clockPillLocked',
+    swLaunch: 'launchAtLogin',
+    swHotkeys: 'hotkeysEnabled',
+  };
+  for (const [id, key] of Object.entries(SWITCHES)) {
+    $(id).addEventListener('click', () => {
+      const cur = $(id).getAttribute('aria-checked') === 'true';
+      set(key, !cur);
+    });
+  }
+
+  // 滑块：input 时只改数字（不发），change（松手）时才发 —— 见 dragging 的说明
+  function bindRange(id, key, pick) {
+    const el = $(id);
+    const label = $(id + 'V');
+    el.addEventListener('input', () => {
+      dragging = key;
+      label.textContent = el.value + '%';
+    });
+    el.addEventListener('change', () => {
+      dragging = null;
+      set(key, pick(Number(el.value)));
+    });
+    // 万一 change 没来（窗口失焦之类），别让它永远卡在"拖动中"
+    el.addEventListener('blur', () => { dragging = null; });
+  }
+  bindRange('scale', 'scale', (v) => v / 100);
+  bindRange('opacity', 'opacity', (v) => v / 100);
+  // v2.10.0 提示音音量：0~100 → 0~1，主进程 setSfxVolume 会收敛非法值
+  bindRange('sfxVolume', 'sfxVolume', (v) => v / 100);
+  // v2.12.0 日期时钟胶囊：模板 / 透明度 / 字号 / 颜色
+  $('clockTemplate').addEventListener('change', () => {
+    const el = $('clockTemplate');
+    el.blur();
+    set('clockPillTemplate', el.value);
+  });
+  $('clockFontSize').addEventListener('change', () => {
+    const el = $('clockFontSize');
+    el.blur();
+    const v = Number(el.value);
+    if (!Number.isFinite(v)) { render(); return; }
+    set('clockPillFontSize', Math.round(v));
+  });
+  $('clockColor').addEventListener('change', () => set('clockPillColor', $('clockColor').value));
+  bindRange('clockOpacity', 'clockPillOpacity', (v) => v);
+
+
+
+  // 分段选择
+  for (const b of $('segQuiet').querySelectorAll('button')) {
+    b.addEventListener('click', () => set('quietMode', b.dataset.v));
+  }
+  for (const b of $('segHourly').querySelectorAll('button')) {
+    b.addEventListener('click', () => set('hourlyChime', b.dataset.v));
+  }
+  // ★ v2.9.5 主题色：跟其它分段一样只说「改成什么」，落地交给主进程 setter
+  for (const b of $('segTheme').querySelectorAll('button')) {
+    b.addEventListener('click', () => set('theme', b.dataset.v));
+  }
+  // ★ v2.9.6 外观材质：只发 surface，强调色保持用户已选的那档
+  for (const b of $('segSurface').querySelectorAll('button')) {
+    b.addEventListener('click', () => set('surface', b.dataset.v));
+  }
+
+  $('btnTestSfx').addEventListener('click', () => {
+    const playing = st && st.sfxPlaying && st.sfxPreviewEvent === 'reminder';
+    act(playing ? 'stopSfx' : 'testSfx');
+  });
+
+  // v2.10.0 三行自定义音：选择 / 试听（可停止）/ 清除。
+  // ★ 试听是不是「停止」由主进程的真实 sfxPreview 状态决定，面板不自己猜，
+  //   免得音频已经播完了按钮还停在「停止」。
+  for (const b of document.querySelectorAll('button[data-sfx]')) {
+    b.addEventListener('click', () => {
+      const ev = b.dataset.sfx;
+      const what = b.dataset.act;
+      if (what === 'pick') act('pickSfx', ev);
+      else if (what === 'clear') act('clearSfx', ev);
+      else if (what === 'preview') {
+        const playing = st && st.sfxPlaying && st.sfxPreviewEvent === ev;
+        act(playing ? 'stopSfx' : 'testSfx', ev);
+      }
+    });
+  }
+  // v2.11.0 番茄钟：起停是动作；四个数字是配置，change 时才发一次，
+  // 发之前先 blur，好让随后回读的 pushSettings() 能把白名单收敛后的值写回来
+  // （比如有人手填 999，主进程会夹到 180，界面得跟着改）。
+  $('btnPomoToggle').addEventListener('click', () => act('pomoToggle'));
+  $('btnPomoStop').addEventListener('click', () => act('pomoStop'));
+  for (const [id, key] of Object.entries({
+    pomoFocus: 'pomoFocusMin', pomoBreak: 'pomoBreakMin',
+    pomoLong: 'pomoLongBreakMin', pomoRounds: 'pomoRounds',
+  })) {
+    const el = $(id);
+    el.addEventListener('change', () => {
+      el.blur();
+      const v = Number(el.value);
+      if (!Number.isFinite(v)) { render(); return; }
+      set(key, Math.round(v));
+    });
+  }
+
+  $('btnRecenter').addEventListener('click', () => act('recenter'));
+  $('btnResetTodoSize').addEventListener('click', () => act('resetTodoSize'));
+  $('btnCycleHotkeys').addEventListener('click', () => act('cycleHotkeys'));
+  $('btnReapplyHotkeys').addEventListener('click', () => act('reapplyHotkeys'));
+  $('btnOpenModels').addEventListener('click', () => act('openModels'));
+  $('btnRescan').addEventListener('click', () => act('rescanModels'));
+  $('btnPickModelsDir').addEventListener('click', () => act('pickModelsDir'));
+  $('btnResetModelsDir').addEventListener('click', () => act('resetModelsDir'));
+
+  // Esc 关窗（清单展开时由清单自己先吃掉，见上面那个 keydown）
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    api.settingsClose();
+  });
+
+  // ---------------------------------------------------------------- 入口
+  api.onSettingsState((s) => {
+    st = s;
+    if (s && s.toast) toast(s.toast);
+    render();
+  });
+  api.settingsRequest();
+
+  // 调试钩子：自检靠它读面板**真实**的控件状态，而不是主进程以为的状态
+  window.__settingsState = () => {
+    if (!st) return null;
+    const pick = (id) => {
+      const el = $(id);
+      if (!el) return null;
+      if (el.classList.contains('sw')) return el.getAttribute('aria-checked') === 'true';
+      if (el.classList.contains('seg') || el.classList.contains('x')) return el;
+      return el.value;
+    };
+    const segOn = (id) => {
+      const on = $(id).querySelector('button.on');
+      return on ? on.dataset.v : null;
+    };
+    // 头部三个元素的真实位置 —— 自检要拿它验"版本号确实在最右面"，
+    // 光验文字对不对，等于没验用户提的那半个要求。
+    const box = (id) => {
+      const r = $(id).getBoundingClientRect();
+      return { left: r.left, right: r.right, width: r.width };
+    };
+    return {
+      // 五组标题
+      groups: [...document.querySelectorAll('h3')].map((h) => h.textContent),
+      // 版本信息
+      headVerText: $('headVer').textContent,
+      headVerBox: box('headVer'),
+      titleBox: box('headTitle'),
+      closeBox: box('close'),
+      // 开关
+      alwaysOnTop: pick('swAlwaysOnTop'),
+      locked: pick('swLocked'),
+      clickThrough: pick('swClickThrough'),
+      bubbleEnabled: pick('swBubble'),
+      idleTalk: pick('swIdleTalk'),
+      sfxEnabled: pick('swSfx'),
+      hideOnFullscreen: pick('swFullscreen'),
+      hourlyEnabled: pick('swHourly'),
+      todoAlwaysOnTop: pick('swTodoTop'),
+      todoLocked: pick('swTodoLocked'),
+      todoSnap: pick('swTodoSnap'),
+      launchAtLogin: pick('swLaunch'),
+      hotkeysEnabled: pick('swHotkeys'),
+      // v2.10.0 自定义提示音：自检要读**面板真实控件**，不是主进程以为的状态
+      sfxVolume: Number($('sfxVolume').value),
+      sfxVolumeText: $('sfxVolumeV').textContent,
+      sfxCustom: st.sfxCustom ? { ...st.sfxCustom } : null,
+      sfxStatus: st.sfxStatus ? { ...st.sfxStatus } : null,
+      sfxPlaying: !!st.sfxPlaying,
+      sfxPreviewEvent: st.sfxPreviewEvent || null,
+      sfxDescs: {
+        reminder: $('sfxDescReminder').textContent,
+        done: $('sfxDescDone').textContent,
+        hourly: $('sfxDescHourly').textContent,
+      },
+      sfxButtons: [...document.querySelectorAll('button[data-sfx][data-act]')].map((b) => ({
+        ev: b.dataset.sfx,
+        act: b.dataset.act,
+        text: b.textContent.trim(),
+        disabled: !!b.disabled,
+        on: b.classList.contains('on'),
+      })),
+      // v2.11.0 番茄钟：自检读**面板真实控件**，不是主进程以为的状态
+      pomoDesc: $('pomoDesc').textContent,
+      pomoFocus: Number($('pomoFocus').value),
+      pomoBreak: Number($('pomoBreak').value),
+      pomoLong: Number($('pomoLong').value),
+      pomoRounds: Number($('pomoRounds').value),
+      pomoToggleText: $('btnPomoToggle').textContent.trim(),
+      pomoToggleOn: $('btnPomoToggle').classList.contains('on'),
+      pomoStopDisabled: $('btnPomoStop').disabled,
+      pomodoro: st.pomodoro ? { ...st.pomodoro } : null,
+      // v2.12.0 日期时钟胶囊：自检读真实控件
+      clockEnabled: $('swClockPill').getAttribute('aria-checked') === 'true',
+      clockLocked: $('swClockLocked').getAttribute('aria-checked') === 'true',
+      clockLockDesc: $('clockLockDesc').textContent,
+      clockTemplate: $('clockTemplate').value,
+      clockOpacity: Number($('clockOpacity').value),
+      clockFontSize: Number($('clockFontSize').value),
+      clockColor: $('clockColor').value,
+      clockDesc: $('clockDesc').textContent,
+      // 分段
+      theme: segOn('segTheme'),
+      surface: segOn('segSurface'),
+      quietMode: segOn('segQuiet'),
+      hourlyChime: segOn('segHourly'),
+      // ★ v2.9.5：读**计算后**的 CSS 变量，不是读 :root 里写死的默认值。
+      //   只验「data-theme 变了」不够 —— 变体块要是没插进去，
+      //   data-theme 照样能变，颜色却还是琥珀。
+      // ★ v2.9.6 同理：材质块没插进去时 data-surface 也能变，
+      //   所以自检要同时读 --surface-solid / --fg / --glass-filter / --r-card。
+      accentColor: getComputedStyle(document.documentElement)
+        .getPropertyValue('--accent').trim(),
+      surfaceSolid: getComputedStyle(document.documentElement)
+        .getPropertyValue('--surface-solid').trim(),
+      fgColor: getComputedStyle(document.documentElement)
+        .getPropertyValue('--fg').trim(),
+      fgRgb: getComputedStyle(document.documentElement)
+        .getPropertyValue('--fg-rgb').trim(),
+      glassFilter: getComputedStyle(document.documentElement)
+        .getPropertyValue('--glass-filter').trim(),
+      rCard: getComputedStyle(document.documentElement)
+        .getPropertyValue('--r-card').trim(),
+      // ★ v2.9.7：--hi 必须全是 inset。外阴影超出圆角后被矩形窗口裁掉，
+      //   会在四个角留下方形暗印（向下偏移时下面两角最重）。自检据此回归。
+      hiValue: getComputedStyle(document.documentElement)
+        .getPropertyValue('--hi').trim(),
+      dataTheme: document.documentElement.getAttribute('data-theme'),
+      dataSurface: document.documentElement.getAttribute('data-surface'),
+      // 滑块
+      scale: Number($('scale').value),
+      opacity: Number($('opacity').value),
+      // 文字
+      modelLabel: $('modelLabel').textContent,
+      hotkeyInfo: $('hotkeyInfo').textContent,
+      // 状态
+      modelsOpen,
+      modelCount: $('modelList').children.length,
+      resetDisabled: $('btnResetTodoSize').disabled,
+      modelsDirText: $('modelsDirDesc').textContent,
+      modelsDirResetDisabled: $('btnResetModelsDir').disabled,
+      // 清单里的项（自检用）
+      modelItems: [...$('modelList').querySelectorAll('.mitem')].map((r) => ({
+        id: r.dataset.id,
+        name: r.querySelector('.name').textContent,
+        on: r.classList.contains('on'),
+      })),
+    };
+  };
+</script>
+</body>
+</html>

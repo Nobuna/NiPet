@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" />
+<title>倒计时</title>
+<style>
+    /* ======================================================================
+       v2.9.4 unified theme -- baseline = the todo panel (todos.html) card.
+       The same :root block is inlined in six places (styles.css, todos,
+       settings, reminder-dialog, notice, timer-pill). Keep them in sync.
+       No external css: every window is loadFile(file://) with its own CSP,
+       and an inline block can never fail to load.
+       NOTE: the tray right-click menu is a native Electron Menu drawn by
+       Windows; it does not consume these variables.
+       ====================================================================== */
+    :root {
+      --surface:        rgba(24, 32, 44, 0.97);
+      --surface-float:  rgba(38, 48, 62, 0.99);
+      --surface-sunken: rgba(12, 18, 26, 0.92);
+      --surface-veil:   rgba(255, 255, 255, 0.06);
+      --line:           rgba(255, 255, 255, 0.10);
+      --line-soft:      rgba(255, 255, 255, 0.07);
+      --hi:             inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --fg:             #eef4fb;
+      --fg-1:           rgba(226, 236, 248, 0.72);
+      --fg-2:           rgba(226, 236, 248, 0.50);
+      --fg-3:           rgba(226, 236, 248, 0.38);
+      --accent:         #e0a54a;
+      --accent-rgb:     224, 165, 74;
+      --accent-fg:      #f0c47e;
+      --accent-fg-2:    #f4cb8b;
+      --accent-fg-3:    #ffe0af;
+      --accent-on:      #241a08;
+      --danger:         #e0766a;
+      --danger-fg:      #f0a19a;
+      --ok:             #62bd80;
+      --ok-fg:          #8fd6a6;
+      --r-card:         20px;
+      --r-pill:         999px;
+      --fg-rgb:         226, 236, 248;
+      --veil-rgb:       255, 255, 255;
+      --fg-bright:      #ffffff;
+      --surface-solid:  rgba(24, 32, 44, 0.97);
+      --fg-soft-rgb:    233, 240, 248;
+      --danger-soft:    #ffd2cc;
+      --glass-filter:   none;
+    }
+    /* v2.9.5 THEME VARIANTS BEGIN
+       Only the accent family changes; surface / text / radius stay on the
+       v2.9.4 todo-panel baseline. The shared preload sets <html data-theme>
+       before the first paint, so a non-default theme never flashes amber.
+       NOTE: the native tray Menu is drawn by Windows and is unaffected. */
+    html[data-theme="amber"] {
+      --accent:      #e0a54a;
+      --accent-rgb:  224, 165, 74;
+      --accent-fg:   #f0c47e;
+      --accent-fg-2: #f4cb8b;
+      --accent-fg-3: #ffe0af;
+      --accent-on:   #241a08;
+    }
+    html[data-theme="blue"] {
+      --accent:      #5b9cf8;
+      --accent-rgb:  91, 156, 248;
+      --accent-fg:   #8fbcff;
+      --accent-fg-2: #a9ccff;
+      --accent-fg-3: #cfe2ff;
+      --accent-on:   #0b1c33;
+    }
+    html[data-theme="teal"] {
+      --accent:      #4bc5a8;
+      --accent-rgb:  75, 197, 168;
+      --accent-fg:   #81ddc5;
+      --accent-fg-2: #9ae9d5;
+      --accent-fg-3: #c2f4e7;
+      --accent-on:   #08221c;
+    }
+    html[data-theme="violet"] {
+      --accent:      #b18cf0;
+      --accent-rgb:  177, 140, 240;
+      --accent-fg:   #c9aaff;
+      --accent-fg-2: #d8c2ff;
+      --accent-fg-3: #e9dcff;
+      --accent-on:   #1c1030;
+    }
+    /* v2.9.5 THEME VARIANTS END */
+    /* v2.9.6 SURFACE VARIANTS BEGIN
+       Three materials, orthogonal to the four accent themes above:
+         dark    = the untouched v2.9.4 baseline (the :root values)
+         acrylic = light frosted acrylic, visually simulated
+         glass   = "liquid glass": high transparency, specular rim,
+                   layered refraction gradients, softer/larger radii
+       All windows are transparent + frameless; a system-level DWM blur would
+       paint an opaque rectangle behind the rounded cards, so this is pure CSS.
+       --glass-filter applies backdrop-filter to the in-window layers.
+       NOTE: --hi must stay ALL-INSET. The cards fill a rectangular
+       transparent window; an outer box-shadow is clipped by that
+       rectangle and leaves four SQUARE dark marks outside the rounded
+       corners (worst at the bottom when offset downwards, v2.9.7).
+       Keep this block byte-identical across all six UI files. */
+    html[data-surface="acrylic"] {
+      --surface:        linear-gradient(155deg, rgba(255,255,255,0.66), rgba(255,255,255,0.04) 58%), rgba(246, 249, 255, 0.88);
+      --surface-solid:  rgba(246, 249, 255, 0.94);
+      --surface-float:  linear-gradient(155deg, rgba(255,255,255,0.72), rgba(255,255,255,0.10)), rgba(255, 255, 255, 0.94);
+      --surface-sunken: rgba(228, 235, 246, 0.92);
+      --surface-veil:   rgba(24, 40, 62, 0.07);
+      --line:           rgba(28, 46, 70, 0.16);
+      --line-soft:      rgba(28, 46, 70, 0.10);
+      --hi:             inset 0 1px 0 rgba(255,255,255,0.95), inset 0 0 0 1px rgba(255,255,255,0.40), inset 0 -16px 28px rgba(24,42,68,0.06), inset 0 16px 28px rgba(255,255,255,0.30);
+      --fg:             #1b2735;
+      --fg-1:           rgba(27, 39, 53, 0.76);
+      --fg-2:           rgba(27, 39, 53, 0.56);
+      --fg-3:           rgba(27, 39, 53, 0.42);
+      --fg-rgb:         27, 39, 53;
+      --fg-bright:      #0d1a28;
+      --veil-rgb:       24, 40, 62;
+      --fg-soft-rgb:    27, 39, 53;
+      --danger-soft:    #a12f28;
+      --danger:         #c0443b;
+      --danger-fg:      #a12f28;
+      --ok:             #1d8551;
+      --ok-fg:          #166a40;
+      --glass-filter:   blur(18px) saturate(1.5);
+      --r-card:         22px;
+    }
+    /* [data-theme] raises specificity above html[data-theme="..."], so the
+       accent TEXT colours can be re-tuned for a light surface without
+       touching the accent itself (the user's accent choice survives). */
+    html[data-surface="acrylic"][data-theme] {
+      --accent-fg:   color-mix(in srgb, var(--accent) 72%, #0d1722);
+      --accent-fg-2: color-mix(in srgb, var(--accent) 90%, #0d1722);
+      --accent-fg-3: color-mix(in srgb, var(--accent) 82%, #0d1722);
+    }
+    html[data-surface="glass"] {
+      --surface:        linear-gradient(135deg, rgba(255,255,255,0.24), rgba(255,255,255,0.02) 36%, rgba(120,175,255,0.14) 76%), radial-gradient(130% 90% at 10% 0%, rgba(255,255,255,0.16), rgba(255,255,255,0) 62%), rgba(12, 20, 34, 0.58);
+      --surface-solid:  rgba(14, 22, 36, 0.68);
+      --surface-float:  linear-gradient(135deg, rgba(255,255,255,0.20), rgba(255,255,255,0.03) 60%), rgba(22, 32, 48, 0.70);
+      --surface-sunken: rgba(10, 18, 30, 0.62);
+      --surface-veil:   rgba(255, 255, 255, 0.12);
+      --line:           rgba(255, 255, 255, 0.34);
+      --line-soft:      rgba(255, 255, 255, 0.16);
+      --hi:             inset 0 1px 0 rgba(255,255,255,0.42), inset 0 0 0 1px rgba(255,255,255,0.10), inset 0 0 0 2px rgba(var(--accent-rgb), 0.12), inset 0 -24px 40px rgba(0,0,0,0.12), inset 0 20px 40px rgba(255,255,255,0.06);
+      --fg:             #f4f9ff;
+      --fg-1:           rgba(238, 246, 255, 0.86);
+      --fg-2:           rgba(238, 246, 255, 0.70);
+      --fg-3:           rgba(238, 246, 255, 0.56);
+      --fg-rgb:         238, 246, 255;
+      --fg-bright:      #ffffff;
+      --veil-rgb:       255, 255, 255;
+      --fg-soft-rgb:    238, 246, 255;
+      --danger-soft:    #ffb3ac;
+      --danger:         #f08a80;
+      --danger-fg:      #ffb3ac;
+      --ok:             #7fd6a0;
+      --ok-fg:          #a6e8bf;
+      --glass-filter:   blur(26px) saturate(1.8);
+      --r-card:         26px;
+    }
+    html[data-surface="glass"][data-theme] {
+      --accent-fg:   color-mix(in srgb, var(--accent) 78%, white);
+      --accent-fg-2: color-mix(in srgb, var(--accent) 86%, white);
+      --accent-fg-3: color-mix(in srgb, var(--accent) 92%, white);
+    }
+    /* v2.9.6: a translucent card sits on whatever wallpaper the user has;
+       a subtle shadow keeps white text readable on light wallpapers without
+       tinting the glass itself. text-shadow inherits to all descendants. */
+    html[data-surface="glass"] body {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+    /* v2.9.6 SURFACE VARIANTS END */
+
+
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    height: 100%;
+    background: transparent;      /* 窗口本身透明，胶囊才有形状 */
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+    /* 不写死 font-family 会落到系统默认字体上，中文字形又细又高 */
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+
+  /* 小胶囊：跟大胶囊（通知窗 / 自定义提醒）同一套语言，
+     只是尺寸小一号 —— 深色底、圆角拉满、同一条白描边。
+     ★ 宽度是 max-content：窗口宽由主进程按这里量出来的真实宽度设，
+       内容多宽就多宽，不是写死的 240。 */
+  .pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: max-content;
+    max-width: 440px;              /* 再长就靠省略号收住，别把屏幕占满 */
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 15px;
+    box-sizing: border-box;
+    border-radius: 999px;          /* 夹到高度一半 → 药丸形 */
+    background: var(--surface);
+    backdrop-filter: var(--glass-filter);
+    border: 1px solid var(--line);
+    /* 只做内高光：窗口大小正好等于胶囊，外阴影会被窗口边界裁成直角暗印 */
+    box-shadow: var(--hi);
+    animation: pop 0.18s ease-out;
+    cursor: move;                  /* 能拖，光标得说出来 */
+  }
+
+  @keyframes pop {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  /* 橙点：跟「定时提醒」同一个颜色，一眼知道这是提醒不是报时 */
+  .dot {
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 7px rgba(var(--accent-rgb), 0.9);
+  }
+
+  /* 剩余时间：等宽数字，秒数跳动时整块不会跟着左右抽动 */
+  .time {
+    flex: 0 0 auto;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.2px;
+  }
+
+  /* 提醒语：放不下就省略号，不挤成两行（窗口只有 40 高） */
+  .text {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 300px;              /* 单条提醒语再长也不许把胶囊拉成一条 */
+    font-size: 12px;
+    line-height: 1;
+    color: var(--fg-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
+</head>
+<body>
+  <div class="pill" id="card">
+    <span class="dot"></span>
+    <span class="time" id="time">--:--</span>
+    <span class="text" id="text"></span>
+  </div>
+
+  <script>
+    'use strict';
+
+    const api = window.petAPI;
+    const card = document.getElementById('card');
+    const timeEl = document.getElementById('time');
+    const textEl = document.getElementById('text');
+
+    let state = null;
+    let lastWidth = 0;
+
+    /** 毫秒 → 1:05 / 12:34 / 1:02:03 */
+    function fmt(ms) {
+      const total = Math.max(0, Math.round(Number(ms) / 1000));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const p = (n) => String(n).padStart(2, '0');
+      return h > 0 ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
+    }
+
+    /**
+     * 把胶囊的**真实宽度**报给主进程，窗口跟着撑。
+     *
+     * 为什么不让窗口自己按内容长：Electron 的窗口宽是主进程说了算，
+     * 页面再宽也只会被裁掉。所以只能量完了报上去。
+     * 只在宽度真的变了（>1px）时才报 —— 秒数每秒跳，别每帧都折腾窗口。
+     */
+    function reportWidth() {
+      const w = Math.ceil(card.getBoundingClientRect().width);
+      if (!Number.isFinite(w) || w <= 0) return;
+      if (Math.abs(w - lastWidth) < 2) return;
+      lastWidth = w;
+      if (api && api.resizePill) api.resizePill(w);
+    }
+
+    function render() {
+      if (!state) return;
+      timeEl.textContent = fmt(state.remain);
+      textEl.textContent = state.text || '';
+      // 调试钩子：--remindcheck 靠它确认小胶囊显示的内容对不对
+      window.__pillText = {
+        time: timeEl.textContent,
+        text: textEl.textContent,
+      };
+      // 等这一帧排完再量，否则量到的是上一版的宽度
+      requestAnimationFrame(reportWidth);
+    }
+
+    if (api && api.onTimerState) api.onTimerState((payload) => { state = payload; render(); });
+
+    // 右键 = **关掉这颗胶囊**。提醒不取消 —— 到点照样提醒。
+    // 两者是不同的事：关胶囊是"不想看见这个倒计时"，取消提醒是"到点别叫我"。
+    // 想取消提醒走托盘菜单里的「定时提醒」。
+    document.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (api && api.closeTimerPill) api.closeTimerPill();
+    });
+
+    // ---- 拖动 ----
+    // 为什么不用 CSS 的 `-webkit-app-region: drag`：被设成拖动区域的元素
+    // 会把右键事件一起吞掉，「右键关掉」就没了。自己接 pointer 事件，
+    // 拖动和右键才能同时存在。
+    // 移动由主进程按光标位置轮询（窗口跟着光标走，指针永远在窗口内，
+    // 所以 pointerup 一定收得到）。
+    let dragging = false;
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;        // 右键留给"关闭"
+      e.preventDefault();
+      dragging = true;
+      try { card.setPointerCapture(e.pointerId); } catch { /* 没有也不影响主流程 */ }
+      if (api && api.dragPillStart) api.dragPillStart();
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      if (api && api.dragPillEnd) api.dragPillEnd();
+    }
+
+    card.addEventListener('pointerup', () => endDrag());
+    // 指针被系统收走（切窗口、显示器变化之类）也要收尾，
+    // 不然窗口会一直跟着鼠标跑
+    card.addEventListener('pointercancel', () => endDrag());
+    document.addEventListener('pointerup', () => endDrag());
+
+    // 调试钩子：量形状（自检验证"是不是胶囊"）
+    window.__pillShape = () => {
+      const s = getComputedStyle(card);
+      const r = card.getBoundingClientRect();
+      return {
+        radius: s.borderTopLeftRadius,
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        time: timeEl.textContent,
+        text: textEl.textContent,
+      };
+    };
+  </script>
+</body>
+</html>

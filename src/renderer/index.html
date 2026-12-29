@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' file: pet: data: blob: 'unsafe-inline' 'unsafe-eval'; img-src 'self' file: pet: data: blob:; connect-src 'self' file: pet: data: blob:;" />
+  <title>桌宠</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <div id="bubble" class="bubble hidden"></div>
+
+    <!-- 2D 层：内置角色 / 图片 / Spine 共用；Live2D 会自己插一个 canvas 进来 -->
+    <canvas id="cv-canvas" class="layer"></canvas>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="renderers/canvasPet.js"></script>
+  <script src="renderers/imagePet.js"></script>
+  <script src="renderers/live2dPet.js"></script>
+  <script src="renderers/spineGL.js"></script>
+  <script src="renderers/spinePet.js"></script>
+  <!-- 音效引擎：必须在 app.js 之前加载（app.js 要用 window.sfx） -->
+  <script src="sfx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

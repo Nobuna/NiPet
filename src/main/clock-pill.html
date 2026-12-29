@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" />
+<title>日期时钟</title>
+<style>
+  /* ======================================================================
+     日期时钟胶囊（v2.12.0）
+
+     ★ 这里**故意不内联**那套 21 个共享主题变量：
+       时钟是独立常驻的桌面挂件，背景透明度、字号、字体颜色都由用户自己定，
+       跟着全局主题/材质走反而会打架（浅色亚克力下自定义白字就看不见了）。
+       共享的圆角胶囊语言、内高光、拖动方式仍然跟倒计时胶囊一致。
+     ====================================================================== */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+
+  .card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: max-content;
+    max-width: 620px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    border-radius: 999px;               /* 高度一半 → 药丸 */
+    background: rgba(18, 26, 40, 0.88); /* JS 按用户透明度覆盖 */
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    /* 只做内高光：窗口矩形正好等于胶囊，外阴影会在圆角外留下四个直角暗印 */
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    cursor: move;
+    animation: pop 0.18s ease-out;
+  }
+
+  @keyframes pop {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .text {
+    font-size: 15px;                    /* JS 按用户字号覆盖 */
+    line-height: 1;
+    color: #eef4fb;                     /* JS 按用户颜色覆盖 */
+    font-variant-numeric: tabular-nums; /* 秒数跳动时整块不左右抽 */
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    /* v2.12.1：不要文字阴影 —— 用户要的是干净的胶囊，背景透明度自己会调 */
+  }
+</style>
+</head>
+<body>
+  <div class="card" id="card"><span class="text" id="text">----</span></div>
+
+  <script>
+    'use strict';
+
+    const api = window.petAPI;
+    const card = document.getElementById('card');
+    const textEl = document.getElementById('text');
+
+    let lastSize = { w: 0, h: 0 };
+    let cfg = { opacity: 88, fontSize: 15, color: '#eef4fb' };
+
+    /** 主进程持有窗口尺寸；页面量完真实大小报上去，别让内容被裁掉 */
+    function reportSize() {
+      const r = card.getBoundingClientRect();
+      const w = Math.ceil(r.width);
+      const h = Math.ceil(r.height);
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return;
+      if (Math.abs(w - lastSize.w) < 2 && Math.abs(h - lastSize.h) < 2) return;
+      lastSize = { w, h };
+      if (api && api.resizeClockPill) api.resizeClockPill({ width: w, height: h });
+    }
+
+    function render(payload) {
+      if (!payload) return;
+      if (typeof payload.text === 'string') textEl.textContent = payload.text;
+      if (Number.isFinite(payload.opacity)) {
+        cfg.opacity = Math.min(100, Math.max(0, payload.opacity));
+        card.style.background = 'rgba(18, 26, 40, ' + (cfg.opacity / 100) + ')';
+      }
+      if (Number.isFinite(payload.fontSize)) {
+        cfg.fontSize = payload.fontSize;
+        textEl.style.fontSize = cfg.fontSize + 'px';
+      }
+      if (typeof payload.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(payload.color)) {
+        cfg.color = payload.color;
+        textEl.style.color = cfg.color;
+      }
+      // 字体变了宽度也变，量一次再报
+      requestAnimationFrame(reportSize);
+      window.__clockState = {
+        text: textEl.textContent,
+        opacity: cfg.opacity,
+        fontSize: cfg.fontSize,
+        color: cfg.color,
+      };
+    }
+
+    if (api && api.onClockState) api.onClockState(render);
+
+    // 锁定态由主进程同步：穿透时连光标都不该再提示"能拖"
+    if (api && api.onClockLocked) api.onClockLocked((p) => {
+      const locked = !!(p && p.locked);
+      card.style.cursor = locked ? 'default' : 'move';
+      window.__clockLocked = locked;
+    });
+
+    // 右键吞掉，弹系统菜单会把"桌面挂件"打断；配置入口统一在设置面板
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    // ---- 拖动 ----
+    // 跟倒计时胶囊同一套：不用 -webkit-app-region:drag（它会吞事件），
+    // 自己接 pointer 事件，移动由主进程按光标轮询。
+    let dragging = false;
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      dragging = true;
+      try { card.setPointerCapture(e.pointerId); } catch { /* 没捕获也能收到 document 的 up */ }
+      if (api && api.clockDragStart) api.clockDragStart();
+    });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      if (api && api.clockDragEnd) api.clockDragEnd();
+    }
+    card.addEventListener('pointerup', endDrag);
+    card.addEventListener('pointercancel', endDrag);
+    document.addEventListener('pointerup', endDrag);
+
+    // 自检钩子：读真实 DOM，而不是主进程以为写没写
+    window.__clockShape = () => {
+      const s = getComputedStyle(card);
+      const t = getComputedStyle(textEl);
+      const r = card.getBoundingClientRect();
+      return {
+        text: textEl.textContent,
+        radius: s.borderTopLeftRadius,
+        background: s.backgroundColor,
+        fontSize: t.fontSize,
+        color: t.color,
+        textShadow: t.textShadow,   // 自检验"没有任何阴影"
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+      };
+    };
+  </script>
+</body>
+</html>
