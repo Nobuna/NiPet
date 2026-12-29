@@ -81,6 +81,21 @@ models/spine/
 > ⚠️ Spine Runtime 的授权要求「每个使用者自行持有 Spine Editor 许可证」，
 > 个人测试没问题，商用前请确认授权。
 
+### NIKKE Spine 素材来源（个人学习研究）
+
+本软件支持《胜利女神：NIKKE》的 Spine 骨骼立绘（`.skel + .atlas + .png`，非 Live2D）。
+素材**不随软件分发**，需要自行从公开数据源获取：
+
+- GitHub 开源项目的数据源说明（路线 A · 社区 Nikke-db CDN）：
+  https://github.com/CatToCat/live2d-game-artifact-gallery/blob/main/nikke/DATASOURCE.md
+- 社区数据源项目：https://github.com/Nikke-db/Nikke-db.github.io
+- CDN：`https://nikke-db-legacy.pages.dev/l2d`（按角色 id 取 `fb` / `cover` / `aim` 三姿态）
+
+下载后把 `.skel` / `.atlas` / `.png` 三件套放在同一目录，按上面的「文件夹名 = 菜单名」规则命名即可。
+
+> **版权声明**：NIKKE 的 Spine 立绘 / 模型版权归 **SHIFT UP / Level Infinite** 所有，
+> 上述数据源仅供个人学习研究，**请勿商用或公开再分发**。
+
 ---
 
 ## 3. 图片 → `models/images/`
